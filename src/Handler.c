@@ -1,0 +1,364 @@
+#include "Handler.h"
+#include "GET.h"
+#include <string.h>
+
+#define URL_SPLITTER '/'
+
+METHOD *HEADER_METHOD = NULL;
+
+// TODO: Declare Buffer size later on as a variable;
+#define BUFFER_SIZE 1024
+
+void *handle_clients(void *arg)
+{
+    int sock = *(int *)arg;
+    char *Buffer = calloc(BUFFER_SIZE, sizeof(char));
+    recv(sock, Buffer, BUFFER_SIZE, 0);
+    printf("%s |||\n", Buffer);
+    REQUEST *Rqst = handler_parseHTTP(Buffer);
+    handle_request(sock, Rqst);
+    return NULL;
+}
+
+void handle_request(int socket, REQUEST *Rqst)
+{
+  METHOD *meth = handler_getMethod(Rqst->METHOD);
+  if(meth == NULL)
+  {
+    handler_sendInvalid(socket, 501, ERR_INVALID_METHOD);
+    return;
+  }    
+  if(Rqst->ACTION == NULL)
+  {
+    handler_sendInvalid(socket, 412, ERR_NO_ACTION);
+    return;
+  }
+  ACTION *act = handler_getAction(meth, Rqst->ACTION);
+  if(act == NULL)
+  {
+    handler_sendInvalid(socket, 400, ERR_INVALID_ACTION);
+    return;
+  }
+  if(act->F == NULL)
+  {
+    printf("Function for %s is not defined.\n", act->NAME);
+    return ;
+  }
+  int status = 200;
+  cJSON *result = (act->F)(&status, Rqst);
+  if(result == NULL)
+  {
+    printf("Function for %s sent a NULL return\n", act->NAME);
+    return;
+  }
+
+  handler_sendResponse(socket, status, result);
+  cJSON_free(result);
+}
+
+void handler_sendResponse(int socket, int status, cJSON *Response)
+{
+    if (socket < 0 && Response == NULL)
+        return;
+
+    send(
+        socket,
+        handler_generateResponse(
+            status,
+            "application/json",
+            cJSON_Print(Response)),
+        BUFFER_SIZE,
+        0);
+}
+
+cJSON *handler_generateInvalidationJSON(const char *Invalidity_Reason)
+{
+  cJSON *root = cJSON_CreateObject();
+  cJSON_AddStringToObject(root, "status", "ERROR");
+  cJSON_AddStringToObject(root, "errcode", Invalidity_Reason);
+  return root;
+}
+
+cJSON *handler_generateValidationJSON()
+{
+  cJSON *root = cJSON_CreateObject();
+  cJSON_AddStringToObject(root, "status", "OK");
+  return root;
+}
+
+void handler_sendInvalid(int socket, int status, char *Invalidity_Reason)
+{
+    cJSON *root = handler_generateInvalidationJSON(Invalidity_Reason);
+    handler_sendResponse(socket, status, root);
+    cJSON_free(root);
+}
+
+REQUEST *handler_parseHTTP(const char *Request)
+{
+    if (Request == NULL)
+        return NULL;
+    REQUEST *re = calloc(1, sizeof(REQUEST));
+
+    char *ptra;
+    char *ptrb;
+    char *ptrc;
+    int len;
+
+    ptra = strchrnul(Request, ' ');
+    if (ptra == NULL)
+        return NULL;
+    len = (int)(ptra - Request);
+    re->METHOD = calloc(len + 1, sizeof(char));
+    strncpy(re->METHOD, Request, len);
+    ptrb = ptra + 2;
+    ptra = strchrnul(ptrb, ' ');
+    if (ptra == NULL)
+        return NULL;
+    len = (int)(ptra - ptrb);
+    re->URL = calloc(len + 1, sizeof(char));
+    strncpy(re->URL, ptrb, len);
+
+    ptrc = ptrb;
+    ptrb = (ptra = re->URL);
+    if (strlen(ptra) < 1)
+    {
+        re->ACTION = NULL;
+        goto end_parseHTTPRequest;
+    }
+    ptra = strchrnul(ptrb, URL_SPLITTER);
+    len = (int)(ptra - ptrb);
+    re->ACTION = calloc(len, sizeof(char));
+    strncpy(re->ACTION, ptrb, len);
+
+    // TODO: Get Headers From HTTP Request, for noz ignore all.
+    // Skip Until the new line that there is right before the body.
+    ptra = ptrc;
+    while (*ptra != '\0')
+    {
+        ptra = strchrnul(ptra, '\n');
+        if (*ptra == '\0')
+            goto end_parseHTTPRequest;
+        else if (*(ptra + 1) == '\0')
+            goto end_parseHTTPRequest;
+        else if (*(ptra + 1) == '\r')
+            break;
+        ptra++;
+    }
+    // To pass the \r and the \n and then  go to the start of the Body
+    ptra += 3;
+    re->JSON = cJSON_Parse(ptra);
+
+end_parseHTTPRequest:;
+    return re;
+}
+char *getStatusText(int Status)
+{
+    switch (Status)
+    {
+    case 100:
+        return "Continue";
+    case 101:
+        return "Switching protocols";
+    case 102:
+        return "Processing";
+    case 103:
+        return "Early Hints";
+    case 200:
+        return "OK";
+    case 201:
+        return "Created";
+    case 202:
+        return "Accepted";
+    case 203:
+        return "Non-Authoritative Information";
+    case 204:
+        return "No Content";
+    case 205:
+        return "Reset Content";
+    case 206:
+        return "Partial Content";
+    case 207:
+        return "Multi-Status";
+    case 208:
+        return "Already Reported";
+    case 226:
+        return "IM Used";
+    case 300:
+        return "Multiple Choices";
+    case 301:
+        return "Moved Permanently";
+    case 302:
+        return "Found";
+    case 303:
+        return "See Other";
+    case 304:
+        return "Not Modified";
+    case 305:
+        return "Use Proxy";
+    case 307:
+        return "Temporary Redirect";
+    case 308:
+        return "Permanent Redirect";
+    case 400:
+        return "Bad Request";
+    case 401:
+        return "Unauthorized";
+    case 402:
+        return "Payment Required";
+    case 403:
+        return "Forbidden";
+    case 404:
+        return "Not Found";
+    case 405:
+        return "Method Not Allowed";
+    case 406:
+        return "Not Acceptable";
+    case 407:
+        return "Proxy Authentication Required";
+    case 408:
+        return "Request Timeout";
+    case 409:
+        return "Conflict";
+    case 410:
+        return "Gone";
+    case 411:
+        return "Length Required";
+    case 412:
+        return "Precondition Failed";
+    case 413:
+        return "Content Too Large";
+    case 414:
+        return "URI Too Long";
+    case 415:
+        return "Unsupported Media Type";
+    case 416:
+        return "Range Not Satisfiable";
+    case 417:
+        return "Expectation Failed";
+    case 418:
+        return "I'm a teapot";
+    case 421:
+        return "Misdirected Request";
+    case 422:
+        return "Unprocessable Content";
+    case 423:
+        return "Locked";
+    case 424:
+        return "Failed Dependency";
+    case 425:
+        return "Too Early";
+    case 426:
+        return "Upgrade Required";
+    case 428:
+        return "Precondition Required";
+    case 429:
+        return "Too Many Requests";
+    case 431:
+        return "Request Header Fields Too Large";
+    case 451:
+        return "Unavailable For Legal Reasons";
+    case 500:
+        return "Internal Server Error";
+    case 501:
+        return "Not Implemented";
+    case 502:
+        return "Bad Gateway";
+    case 503:
+        return "Service Unavailable";
+    case 504:
+        return "Gateway Timeout";
+    case 505:
+        return "HTTP Version Not Supported";
+    case 506:
+        return "Variant Also Negotiates";
+    case 507:
+        return "Insufficient Storage";
+    case 508:
+        return "Loop Detected";
+    case 510:
+        return "Not Extended";
+    case 511:
+        return "Network Authentication Required";
+
+    default:
+        return "IDK";
+    }
+}
+
+char *handler_generateResponse(int status, const char *MIME, const char *Response)
+{
+    // TODO: Define MAX SIZE LENGTH
+    char *re = calloc(1024, sizeof(char));
+
+    snprintf(re, 1024,
+             "HTTP/1.1 %d %s\r\n"
+             "Content-Type: %s\r\n"
+             "Content-length: %lu\r\n\r\n"
+             "%s",
+             status, getStatusText(status),
+             MIME, strlen(Response), Response);
+    return re;
+}
+
+METHOD *handler_getMethod(const char *Method)
+{
+  METHOD * M  = HEADER_METHOD;
+  while(M != NULL)
+  {
+    if(!strcmp(M->NAME, Method))
+    {
+      return M;
+    }
+    M = M->NEXT;
+  }
+  return NULL;
+}
+
+ACTION *handler_getAction(METHOD *Method, const char *Action)
+{
+  if(NULL != Method)
+  {
+    ACTION *A = Method->SUB;
+    while(NULL != A)
+    {
+      if(!strcmp(A->NAME, Action))
+      {
+        return A;
+      }
+      A = A->NEXT;
+    }
+  }
+  return NULL;
+}
+
+void handler_initialize()
+{
+  if(HEADER_METHOD != NULL)
+    return;
+
+  METHOD *M, *POINTER_M;
+  ACTION *A, *POINTER_A;
+
+  /// Defnition de "GET" ACTIONS 
+  M = calloc(1, sizeof(METHOD));
+ 
+  M->NAME = "GET";
+  {
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "server_info";
+    A->F = GET_server_info;
+
+    POINTER_A = A;
+    /*
+     * Only Since it's the first pointer.
+     * */
+    M->SUB = POINTER_A;
+
+  }
+
+  POINTER_M = M;
+
+  //Only Because it is the first Method
+  HEADER_METHOD = POINTER_M;
+  
+}
