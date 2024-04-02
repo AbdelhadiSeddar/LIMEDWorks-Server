@@ -38,7 +38,8 @@ struct REQUEST_t
     char *TYPE;
     char *URL;
     char *ACTION;
-    cJSON *JSON;
+    cJSON *HEADERS;
+    cJSON *BODY;
 };
 
 extern void handler_initialize();

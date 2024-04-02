@@ -3,8 +3,8 @@ PROJECT = LIMEDWorks-Server
 CC := c11
 COMPILER := clang --std=$(CC)
 
-C_FLAGS := -g -lsnf -lm -luuid -lpthread 
-
+C_FLAGS := -g -lsnf -lm -luuid -lpthread -lpq
+C_INCLUDE_DIR :=  -I$(shell pg_config --includedir)
 CURRENT_PATH = $(shell pwd)/
 
 OUT_PATH := $(CURRENT_PATH)bin/
@@ -13,13 +13,14 @@ SRC_PATH := $(CURRENT_PATH)src/
 TST_PATH := $(CURRENT_PATH)tests/
 
 C_FILES := $(wildcard $(SRC_PATH)*.c)
+C_DB_FILES := $(wildcard $(SRC_PATH)db/*.c)
 C_LIB_FILES := $(wildcard $(LIB_PATH)*.c)
 .SILENT:
 
 all: build
 
 build: 
-	$(COMPILER) main.c $(C_FILES) $(C_LIB_FILES) -o $(OUT_PATH)$(PROJECT) $(C_FLAGS)
+	$(COMPILER) main.c $(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) -o $(OUT_PATH)$(PROJECT) $(C_FLAGS) $(C_INCLUDE_DIR) 
 
 run: build
 	$(OUT_PATH)$(PROJECT)

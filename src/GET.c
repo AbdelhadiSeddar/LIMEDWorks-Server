@@ -1,4 +1,5 @@
 #include "GET.h"
+#include "db/postgres.h"
 #include "lib/cJSON.h"
 
 cJSON *GET_template(int *status, REQUEST* Rqst)
@@ -36,7 +37,9 @@ cJSON *GET_server_info(int *status, REQUEST* Rqst)
 {
   cJSON *root = handler_generateValidationJSON();
   
-  cJSON_AddNumberToObject(root, "MAX_THREADS", _MAX_THREADS);
+  cJSON_AddNumberToObject(root, "MAX_THREADS", __MAX_THREADS);
+  cJSON_AddStringToObject(root, "DATABASE", __DB_PG_INIT ? "Initialized" : "Not Initialized");
+
 
 GET_server_info_END:;
   return root;

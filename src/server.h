@@ -8,15 +8,12 @@
 #include <strings.h>
 #include <string.h>
 #include <arpa/inet.h>
-
 #include <SNF/thpool.h>
 #include "lib/cJSON.h"
 
+#include "db/postgres.h"
 #include "Handler.h"
 #include "vars.h"
-
-
-#define _MAX_THREADS 4 
 
 extern void server_setup();
 extern void *server_worker(void *arg);

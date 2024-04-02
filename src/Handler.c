@@ -1,20 +1,21 @@
 #include "Handler.h"
 #include "GET.h"
+#include "OPTION.h"
+#include "POST.h"
+#include "lib/cJSON.h"
+#include "vars.h"
+#include <stdio.h>
 #include <string.h>
 
 #define URL_SPLITTER '/'
 
 METHOD *HEADER_METHOD = NULL;
 
-// TODO: Declare Buffer size later on as a variable;
-#define BUFFER_SIZE 1024
-
 void *handle_clients(void *arg)
 {
     int sock = *(int *)arg;
-    char *Buffer = calloc(BUFFER_SIZE, sizeof(char));
-    recv(sock, Buffer, BUFFER_SIZE, 0);
-    printf("%s |||\n", Buffer);
+    char *Buffer = calloc(__BUFFER_SIZE, sizeof(char));
+    recv(sock, Buffer, __BUFFER_SIZE, 0);
     REQUEST *Rqst = handler_parseHTTP(Buffer);
     handle_request(sock, Rqst);
     return NULL;
@@ -25,9 +26,13 @@ void handle_request(int socket, REQUEST *Rqst)
   METHOD *meth = handler_getMethod(Rqst->METHOD);
   if(meth == NULL)
   {
-    handler_sendInvalid(socket, 501, ERR_INVALID_METHOD);
+    if(!is_OPTIONS(Rqst->METHOD))
+      handler_sendInvalid(socket, 501, ERR_INVALID_METHOD);
+    else
+      OPTIONS_handle_preflight(socket);
     return;
-  }    
+  }
+  
   if(Rqst->ACTION == NULL)
   {
     handler_sendInvalid(socket, 412, ERR_NO_ACTION);
@@ -58,17 +63,17 @@ void handle_request(int socket, REQUEST *Rqst)
 
 void handler_sendResponse(int socket, int status, cJSON *Response)
 {
-    if (socket < 0 && Response == NULL)
-        return;
+  if (socket < 0 && Response == NULL)
+    return;
 
-    send(
-        socket,
-        handler_generateResponse(
-            status,
-            "application/json",
-            cJSON_Print(Response)),
-        BUFFER_SIZE,
-        0);
+  send(
+    socket,
+    handler_generateResponse(
+      status,
+      "application/json",
+      cJSON_Print(Response)),
+    __BUFFER_SIZE,
+    0);
 }
 
 cJSON *handler_generateInvalidationJSON(const char *Invalidity_Reason)
@@ -95,58 +100,74 @@ void handler_sendInvalid(int socket, int status, char *Invalidity_Reason)
 
 REQUEST *handler_parseHTTP(const char *Request)
 {
-    if (Request == NULL)
-        return NULL;
-    REQUEST *re = calloc(1, sizeof(REQUEST));
+  if (Request == NULL)
+    return NULL;
+  REQUEST *re = calloc(1, sizeof(REQUEST));
+  re->HEADERS = cJSON_CreateObject();
+  char *ptra;
+  char *ptrb;
+  char *ptrc;
+  int len;
 
-    char *ptra;
-    char *ptrb;
-    char *ptrc;
-    int len;
+  ptra = strchrnul(Request, ' ');
+  if (ptra == NULL)
+    return NULL;
+  len = (int)(ptra - Request);
+  re->METHOD = calloc(len + 1, sizeof(char));
+  strncpy(re->METHOD, Request, len);
+  ptrb = ptra + 2;
+  ptra = strchrnul(ptrb, ' ');
+  if (ptra == NULL)
+    return NULL;
+  len = (int)(ptra - ptrb);
+  re->URL = calloc(len + 1, sizeof(char));
+  strncpy(re->URL, ptrb, len);
 
-    ptra = strchrnul(Request, ' ');
-    if (ptra == NULL)
-        return NULL;
-    len = (int)(ptra - Request);
-    re->METHOD = calloc(len + 1, sizeof(char));
-    strncpy(re->METHOD, Request, len);
-    ptrb = ptra + 2;
-    ptra = strchrnul(ptrb, ' ');
-    if (ptra == NULL)
-        return NULL;
-    len = (int)(ptra - ptrb);
-    re->URL = calloc(len + 1, sizeof(char));
-    strncpy(re->URL, ptrb, len);
+  ptrc = ptrb;
+  ptrb = (ptra = re->URL);
+  if (strlen(ptra) < 1)
+  {
+    re->ACTION = NULL;
+    goto end_parseHTTPRequest;
+  }
+  ptra = strchrnul(ptrb, URL_SPLITTER);
+  len = (int)(ptra - ptrb);
+  re->ACTION = calloc(len, sizeof(char));
+  strncpy(re->ACTION, ptrb, len);
 
-    ptrc = ptrb;
-    ptrb = (ptra = re->URL);
-    if (strlen(ptra) < 1)
+  // Getting Headers and save them in a cJSON.
+  ptra = strchrnul(ptrc, '\n');
+  while (*ptra != '\0')
+  {
+    ptra++;
+    ptrb = ptra;
+    ptrc = strchrnul(ptrb, '\n');
+    ptra = strchrnul(ptrb, ':');
+    //Check that the ':' belongs on the same line.
+    if(ptrc < ptra)
     {
-        re->ACTION = NULL;
-        goto end_parseHTTPRequest;
+      ptra = ptrc;
+      break;
     }
-    ptra = strchrnul(ptrb, URL_SPLITTER);
     len = (int)(ptra - ptrb);
-    re->ACTION = calloc(len, sizeof(char));
-    strncpy(re->ACTION, ptrb, len);
+    char *Title = calloc(len, sizeof(char));
+    strncpy(Title, ptrb, len);
 
-    // TODO: Get Headers From HTTP Request, for noz ignore all.
-    // Skip Until the new line that there is right before the body.
-    ptra = ptrc;
-    while (*ptra != '\0')
-    {
-        ptra = strchrnul(ptra, '\n');
-        if (*ptra == '\0')
-            goto end_parseHTTPRequest;
-        else if (*(ptra + 1) == '\0')
-            goto end_parseHTTPRequest;
-        else if (*(ptra + 1) == '\r')
-            break;
-        ptra++;
-    }
-    // To pass the \r and the \n and then  go to the start of the Body
-    ptra += 3;
-    re->JSON = cJSON_Parse(ptra);
+    ptrb = ptra +2;
+    ptra = strchrnul(ptrb, '\r');
+    len = (int)(ptra - ptrb);
+    char *Value = calloc(len, sizeof(char));
+    strncpy(Value, ptrb, len);
+
+    cJSON_AddStringToObject(re->HEADERS, Title, Value);
+    free(Title);
+    free(Value);
+
+    ptra++;
+  }
+  // To pass the \r and the \n and then  go to the start of the Body
+  ptra += 3;
+  re->BODY = cJSON_Parse(ptra);
 
 end_parseHTTPRequest:;
     return re;
@@ -288,14 +309,16 @@ char *getStatusText(int Status)
 char *handler_generateResponse(int status, const char *MIME, const char *Response)
 {
     // TODO: Define MAX SIZE LENGTH
-    char *re = calloc(1024, sizeof(char));
+    char *re = calloc(__BUFFER_SIZE, sizeof(char));
 
-    snprintf(re, 1024,
+    snprintf(re, __BUFFER_SIZE,
              "HTTP/1.1 %d %s\r\n"
+             "Access-Control-Allow-Origin: https://%s \r\n"
              "Content-Type: %s\r\n"
              "Content-length: %lu\r\n\r\n"
              "%s",
              status, getStatusText(status),
+             __FRONT_URL,
              MIME, strlen(Response), Response);
     return re;
 }
@@ -339,6 +362,8 @@ void handler_initialize()
   METHOD *M, *POINTER_M;
   ACTION *A, *POINTER_A;
 
+  /// NOTE: "OPTION" Method will not be handled in the same way as , but handled automatically if detected.
+  __HANDLED_METHODS = "GET, POST, FETCH, OPTIONS";
   /// Defnition de "GET" ACTIONS 
   M = calloc(1, sizeof(METHOD));
  
@@ -361,4 +386,16 @@ void handler_initialize()
   //Only Because it is the first Method
   HEADER_METHOD = POINTER_M;
   
+  M = calloc(1, sizeof(METHOD));
+  M->NAME = "POST";
+  {
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "new_client";
+    A->F = POST_new_client;
+
+    POINTER_A = A;
+    M->SUB = POINTER_A;
+  }
+  POINTER_M ->NEXT = M;
+  POINTER_M = M;
 }
