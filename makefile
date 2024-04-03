@@ -35,6 +35,7 @@ install:
 
 t_%:
 	$(COMPILER) $(TST_PATH)$(patsubst t_%,%, $@).c \
-	-l$(lib_name)  $(C_FLAGS) $(C_LIB) -no-pie \
+	$(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) \
+	$(C_FLAGS) $(C_INCLUDE_DIR) \
 	-o $(TST_PATH)$@.out
 	$(TST_PATH)$@.out

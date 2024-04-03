@@ -8,17 +8,39 @@
 #include "../lib/cJSON.h"
 
 #include "libpq-fe.h"
+#include "postgres_ext.h"
 #include "structs.h"
 #include "../vars.h"
 
-#define __DB_INIS_CONNECTION \
-  PGconn *con = db_pg_get_Connection(); \
-  PGresult *res;
+#define __DB_PG_OID_INT     23
+#define __DB_PG_OID_BIGINT  20
+#define __DB_PG_OID_TEXT    0
+#define __DB_PG_OID_BOOLEAN 16
 
-#define __DB_FREE_RESULT \
+#define __DB_PG_FORMAT_BINARY 1
+#define __DB_PG_FORMAT_STRING 0
+
+#define __DB_PG_CONN_INIS \
+  PGconn *con = db_pg_get_conn(); \
+  PGresult *res; \
+  if(con == NULL) \
+  { \
+    __DB_PG_CONN_END \
+    return -1; \
+  } 
+
+#define __DB_PG_TABLES_INIS(nArguments) \
+  Oid types[nArguments]; \
+  char *args[nArguments]; \
+  int lens[nArguments]; \
+  int form[nArguments]; 
+
+#define __DB_PG_CAST_ARGS_TABLE (const char * const *)
+
+#define __DB_PG_FREE_RESULT \
   PQclear(res);
 
-#define __DB_END \
+#define __DB_PG_CONN_END \
   db_pg_rel_conn(con);
 
 extern int __DB_PG_INIT;
@@ -27,19 +49,221 @@ extern int    db_pg_initialize();
 extern PGconn *db_pg_get_conn();
 extern void    db_pg_rel_conn(PGconn *conn);
 
-extern ADMIN  *db_pg_admin_get(cJSON *Request);
+#pragma region [Inserting New Values]
 
-extern MEMBRE *db_pg_membre_get(cJSON *Request);
+extern int db_pg_new_membre(
+  const char* Nom, 
+  const char* Prenom, 
+  const char* Grade, 
+  const char* Email, 
+  const char* Mdps
+);
+extern int db_pg_new_equipe(
+  int numEqp,
+  const char* IntituleEquipe,  
+  const char* Acronym, 
+  const char* Domaine
+);
+extern int db_pg_new_publie_membres(
+  int nMembres,
+  int *IDMembres,
+  int64_t IDProduction
+);
+extern int64_t db_pg_new_production(
+  const char* Identifiant
+);
+extern int db_pg_new_chapitre(
+  int64_t IDProduction, 
+  const char* IntituleChapitre,
+  const char* EditionChapitre,
+  const char* LieuPublication,
+  const char* Volume, 
+  int64_t DatePublication,
+  const char* IntervalPages
+);
+extern int db_pg_new_communication(
+  int64_t IDProduction,
+  const char* TitreCommunication,
+  const char* TitreManifestation,
+  int64_t DateDebut,
+  int64_t DateFin,
+  const char* LieuCommunication,
+  const char* TypeCommunication
+);
+extern int db_pg_new_ouvrage(
+  int64_t IDProduction,
+  const char* IntituleOuvrage,
+  const char* EditionOuvrage,
+  const char* LieuPublication,
+  const char* Volume,
+  int64_t DatePublication,
+  int NbrPages
+);
+extern int db_pg_new_publication(
+  int64_t IDProduction,
+  const char* TitrePublication,
+  const char* TitreJournal,
+  const char* VolumePublication,
+  const char* NumeroPage,
+  const char* IntervalPagesPub,
+  int64_t Date,
+  const char* Type  
+);
 
-extern EQUIPE *db_pg_equipe_get(cJSON *Request);
+#pragma endregion
 
-extern CHAPITRE *db_pg_chap_get(cJSON *Request);
 
-extern COMMUNICATION *db_pg_comm_get(cJSON *Request);
 
-extern PUBLICATION *db_pg_pub_get(cJSON *Request);
+#pragma region [Inserting New Values Queries]
 
-extern OUVRAGE *db_pg_ouv_get(cJSON *Request);
+#define __DB_PG_QUERY_NEW_MEMBRE \
+"INSERT INTO public.\"Membre\"\
+	(\
+	\"numEqp\", \
+	\"nomM\", \
+	\"prenomM\", \
+	grade, \
+	\"emailM\", \
+	\"mdpsM\"\
+	) \
+VALUES (\
+	-1,\
+	$1,\
+	$2,\
+	$3,\
+	$4,\
+	$5)\
+RETURNING \"idM\";"
+#define __DB_PG_QUERY_NEW_EQUIPE \
+"INSERT INTO public.\"Equipe\"\
+	(\
+	\"numEqp\", \
+	\"intituleEqp\", \
+	\"chefEqp\", \
+	acronyme, \
+	domaine \
+	)\
+VALUES (\
+	$1, \
+	$2, \
+	-1, \
+	$3, \
+	$4)\
+RETURNING \"numEqp\";"
+#define __DB_PG_QUERY_NEW_PRODUCTION \
+"INSERT INTO public.\"Production\" \
+	(\
+	valide,\
+	identifiant,\
+	supprime\
+	)\
+VALUES (\
+	FALSE,\
+	$1,\
+	FALSE)\
+RETURNING \"idProd\";"
+#define __DB_PG_QUERY_NEW_CHAPITRE \
+"INSERT INTO public.\"Chapitre\" \
+	(\
+		\"idProd\",\
+		\"intituleChap\",\
+		\"editionChap\",\
+		\"lieuPublicationChap\",\
+		\"volumeChap\",\
+		\"datePublicationChap\",\
+		\"intervalPagesChap\"\
+	)\
+VALUES (\
+	$1,\
+	$2,\
+	$3,\
+	$4,\
+	$5,\
+	$6,\
+	$7);"
+#define __DB_PG_QUERY_NEW_COMMUNICATION \
+"INSERT INTO public.\"Communication\"\
+	(\
+		\"idProd\",\
+		\"titreCom\",\
+		\"titreManifestation\",\
+		\"dateComDeb\",\
+		\"dateComFin\",\
+		lieu,\
+		\"typeCom\"\
+	)\
+VALUES (\
+	$1,\
+	$2,\
+	$3,\
+	$4,\
+	$5,\
+	$6,\
+	$7);"
+#define __DB_PG_QUERY_NEW_OUVRAGE \
+"INSERT INTO public.\"Ouvrage\"\
+	(\
+		\"idProd\",\
+		\"intituleOuv\",\
+		\"editionOuv\",\
+		\"lieuPublicationOuv\",\
+		\"volumeOuv\",\
+		\"datePublicationOuv\",\
+		\"nbrPages\"\
+	)\
+VALUES (\
+	$1,\
+	$2,\
+	$3,\
+	$4,\
+	$5,\
+	$6,\
+	$7);"
+#define __DB_PG_QUERY_NEW_PUBLICATION \
+"INSERT INTO public.\"Publication\"\
+	(\
+		\"idProd\", \
+		\"titrePub\",\
+		\"titreJournal\", \
+		\"volumePub\", \
+		\"numPage\", \
+		\"intervalPagesPub\", \
+		\"datePub\", \
+		type)\
+VALUES (\
+	$1, \
+	$2, \
+	$3, \
+	$4, \
+	$5, \
+	$6, \
+	$7, \
+	$8);"
+#pragma endregion
+
+
+#pragma region [Dropping Values Query] 
+/// WARNING: ONLY USE THIS WHEN ADDING NEW VALUES HAS FAILED 
+/// AND YOU HAVE TO DELETE THE ALREADY ADDED VALUES, NEVER 
+/// USE ON API CALLS.
+/// USE INSTEAD THE QUERIES STATED IN THE REGION: [Deleting Values Query]
+///
+
+#pragma endregion
+
+#pragma region [Deleting Values Query]
+/// NOTE: As the request of the LIMED Laboratory
+/// "Deleting" a post would only mean:
+/// - Productions: Selected Production (if exists)
+///   will have their value of "supprime" to TRUE
+/// - Client: TBA 
+/// //TODO: UPDATE THIS.
+
+
+
+#pragma endregion
+
+
 
 #define __DB_PG_QUERY_CHECK_TABLE \
 "SELECT \
@@ -59,7 +283,7 @@ END;"
 CREATE TABLE IF NOT EXISTS public.\"Admin\"\
 (\
     \"idA\" serial NOT NULL,\
-    \"emailA\" character varying(30) NOT NULL,\
+    \"emailA\" character varying(70) NOT NULL,\
     \"mdpsA\" character varying(25) NOT NULL,\
     PRIMARY KEY (\"idA\")\
 );\
@@ -71,7 +295,7 @@ CREATE TABLE IF NOT EXISTS public.\"Membre\"\
     \"nomM\" character varying(30) NOT NULL,\
     \"prenomM\" character varying(30) NOT NULL,\
     grade character varying(30) NOT NULL,\
-    \"emailM\" character varying(30) NOT NULL,\
+    \"emailM\" character varying(70) NOT NULL,\
     \"mdpsM\" character varying(25) NOT NULL,\
     PRIMARY KEY (\"idM\", \"numEqp\"),\
     CONSTRAINT un_mem UNIQUE (\"idM\")\
@@ -159,7 +383,38 @@ CREATE TABLE IF NOT EXISTS public.\"Chapitre\"\
     PRIMARY KEY (\"idProd\"),\
     CONSTRAINT un_chap UNIQUE (\"idProd\")\
 );\
+INSERT INTO public.\"Equipe\"\
+	(\
+	\"numEqp\", \
+	\"intituleEqp\", \
+	\"chefEqp\", \
+	acronyme, \
+	domaine \
+	)\
+VALUES (\
+	-1, \
+	'Aucune Equipe', \
+	0, \
+	'None', \
+	'None');\
 \
+\
+INSERT INTO public.\"Membre\"\
+	(\
+	\"numEqp\", \
+	\"nomM\", \
+	\"prenomM\", \
+	grade, \
+	\"emailM\", \
+	\"mdpsM\"\
+	) \
+VALUES (\
+	1,\
+	'Aucun Chef',\
+	'',\
+	'',\
+	'',\
+	'');\
 ALTER TABLE IF EXISTS public.\"Membre\"\
     ADD CONSTRAINT fk_eqp FOREIGN KEY (\"numEqp\")\
     REFERENCES public.\"Equipe\" (\"numEqp\") MATCH SIMPLE\
