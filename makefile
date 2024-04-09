@@ -39,3 +39,9 @@ t_%:
 	$(C_FLAGS) $(C_INCLUDE_DIR) \
 	-o $(TST_PATH)$@.out
 	$(TST_PATH)$@.out
+gdbt_%:
+	$(COMPILER) $(TST_PATH)$(patsubst gdbt_%,%, $@).c \
+	$(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) \
+	$(C_FLAGS) $(C_INCLUDE_DIR) \
+	-o $(TST_PATH)$@.out
+	gdb $(TST_PATH)$@.out

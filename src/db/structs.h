@@ -1,12 +1,11 @@
 #ifndef STRUCTS_H
 #define STRUCTS_H
-#include <time.h>
+#include <inttypes.h>
 typedef struct ADMIN_t {
   int ID;
   char *email;
   char *PASS;
 } ADMIN;
-
 typedef struct MEMBRE_t {
   int ID;
   int IDEq;
@@ -25,50 +24,79 @@ typedef struct EQUIPE_t {
   char *DOMAINE;
 } EQUIPE;
 
-typedef struct CHAPITRE_t {
-  int ID;
+typedef struct PRODUCTION_t{
+  int64_t ID;
   int VALIDE;
   char *IDENTIFIANT;
+  int SUPPRIMER;
+  char *TYPEPROD;
+} PRODUCTION;
+
+typedef struct CHAPITRE_t {
+  int64_t ID;
+  int VALIDE;
+  char *IDENTIFIANT;
+  int SUPPRIMER;
+  char *TYPEPROD;
   char *INTITULE;
   char *EDITION;
   char *LIEU;
-  time_t DATE;
+  char *VOLUME;
+  int64_t DATE;
   char *INTERVAL;
 } CHAPITRE;
 
 typedef struct COMMUNICATION_t {
-  int ID;
+  int64_t ID;
   int VALIDE;
   char *IDENTIFIANT;
+  int SUPPRIMER;
+  char *TYPEPROD;
   char *TITRECOM;
   char *TITREMAN;
-  time_t DATE;
+  int64_t DATEDEB;
+  int64_t DATEFIN;
   char *LIEU;
   char *TYPE;
 } COMMUNICATION;
 
 typedef struct PUBLICATION_t {
-  int ID;
+  int64_t ID;
   int VALIDE;
   char *IDENTIFIANT;
+  int SUPPRIMER;
+  char *TYPEPROD;
   char *TITREPUB;
   char *TITREJRNL;
-  int NPAGE;
-  char *INTERVAL_P;
-  time_t DATE;
+  char *NUMPAGE;
+  char *VOLUME;
+  char *INTERVALPAGES;
+  int64_t DATE;
   char *TYPE;
 } PUBLICATION;
 
 typedef struct OUVRAGE_t {
-  int ID;
+  int64_t ID;
   int VALIDE;
   char *IDENTIFIANT;
+  int SUPPRIMER;
+  char *TYPEPROD;
   char *INTITULE;
   char *EDITION;
   char *LIEU;
   char *VOLUME;
-  time_t date;
+  int64_t DATE;
   int NPAGES;
 } OUVRAGE;
+
+typedef struct PUBLIE_t {
+  int IDMembre;
+  int64_t IDProduction;
+  int64_t Date;
+} PUBLIE;
+
+extern void free_admin(ADMIN *);
+extern void free_membre(MEMBRE *);
+extern void free_production(PRODUCTION *);
 
 #endif

@@ -70,7 +70,8 @@ extern int db_pg_new_publie_membres(
   int64_t IDProduction
 );
 extern int64_t db_pg_new_production(
-  const char* Identifiant
+  const char* Identifiant,
+  const char* TypeProd
 );
 extern int db_pg_new_chapitre(
   int64_t IDProduction, 
@@ -109,10 +110,172 @@ extern int db_pg_new_publication(
   int64_t Date,
   const char* Type  
 );
+#pragma endregion
+
+#pragma region [Deleting Values]
+
+extern int db_pg_del_production(
+  int64_t IDProduction
+);
 
 #pragma endregion
 
-
+#pragma region [Checking Values]
+extern int db_pg_chck_admin(
+  const char* email,
+  const char* mdps
+);
+extern int db_pg_chck_equipe(
+  int NumEqp,
+  const char* IntituleEquipe,
+  int chefEqp,
+  const char* Acronym,
+  const char* Domaine
+);
+extern int db_pg_chck_membre(
+  int IDMembre,
+  const char* Nom, 
+  const char* Prenom, 
+  const char* Grade, 
+  const char* Email, 
+  const char* Mdps
+);
+extern int db_pg_chck_production(
+  int64_t IDProduction,
+  const char* Identifiant
+);
+extern int db_pg_chck_chapitre(
+  int64_t IDProduction, 
+  const char* IntituleChapitre,
+  const char* EditionChapitre,
+  const char* LieuPublication,
+  const char* Volume, 
+  int64_t DatePublication,
+  const char* IntervalPages
+);
+extern int db_pg_chck_communication(
+  int64_t IDProduction,
+  const char* TitreCommunication,
+  const char* TitreManifestation,
+  int64_t DateDebut,
+  int64_t DateFin,
+  const char* LieuCommunication,
+  const char* TypeCommunication
+);
+extern int db_pg_chck_ouvrage(
+  int64_t IDProduction,
+  const char* IntituleOuvrage,
+  const char* EditionOuvrage,
+  const char* LieuPublication,
+  const char* Volume,
+  int64_t DatePublication,
+  int NbrPages
+);
+extern int db_pg_chck_publication(
+  int64_t IDProduction,
+  const char* TitrePublication,
+  const char* TitreJournal,
+  const char* VolumePublication,
+  const char* NumeroPage,
+  const char* IntervalPagesPub,
+  int64_t Date,
+  const char* Type 
+);
+extern int db_pg_chck_publie(
+  int IDMembre,
+  int64_t IDProduction,
+  int64_t Date
+);
+#pragma endregion
+#pragma region [Getting Values]
+extern int db_pg_get_equipes(
+  int*        nReturns,
+  EQUIPE***   Returns,
+  int         NumEqp,
+  const char* IntituleEquipe,
+  int         chefEqp,
+  const char* Acronym,
+  const char* Domaine
+);
+extern int db_pg_get_membre(
+  int*        nReturns,
+  MEMBRE***   Return,
+  int         IDMembre,
+  int         NumEqp,
+  const char* Nom, 
+  const char* Prenom, 
+  const char* Grade, 
+  const char* Email, 
+  const char* Mdps
+);
+extern int db_pg_get_publie(
+  int*      nReturns,
+  PUBLIE*** Returns,
+  int       IDMembre,
+  int64_t   IDProduction,
+  int64_t   DateDebut,
+  int64_t   DateFin
+);
+extern int db_pg_get_production(
+  int*          nReturns,
+  PRODUCTION*** Returns,
+  int64_t*      IDProductions,
+  int           nProductions,
+  const char**  Identifiants,
+  int           nIdentifiants,
+  const char*   TypeProduction
+);
+extern int db_pg_get_chapitre(
+  int* nReturns,
+	CHAPITRE*** Returns,
+	int64_t *IDProductions,
+  int nProductions,
+  const char* IntituleChapitre,
+  const char* EditionChapitre,
+  const char* LieuPublication,
+  const char* Volume, 
+  int64_t DatePublicationDeb,
+  int64_t DatePublicationFin,
+  const char* IntervalPages
+);
+extern int db_pg_get_communication(
+  int* nReturns,
+  COMMUNICATION*** Returns,
+  int64_t *IDProductions,
+  int nProductions,
+  const char* TitreCommunication,
+  const char* TitreManifestation,
+  int64_t DateDebut,
+  int64_t DateFin,
+  const char* LieuCommunication,
+  const char* TypeCommunication
+);
+extern int db_pg_get_ouvrage(
+  int* nReturns,
+  OUVRAGE*** Returns,
+  int64_t *IDProductions,
+  int nProductions,
+  const char* IntituleOuvrage,
+  const char* EditionOuvrage,
+  const char* LieuPublication,
+  const char* Volume,
+  int64_t DatePublication,
+  int NbrPages
+);
+extern int db_pg_get_publication(
+  int* nReturns,
+  PUBLICATION*** Returns,
+  int64_t* IDProductions,
+  int nProductions,
+  const char* TitrePublication,
+  const char* TitreJournal,
+  const char* VolumePublication,
+  const char* NumeroPage,
+  const char* IntervalPagesPub,
+  int64_t Date,
+  const char* Type 
+);
+#pragma endregion
 
 #pragma region [Inserting New Values Queries]
 
@@ -146,7 +309,7 @@ RETURNING \"idM\";"
 VALUES (\
 	$1, \
 	$2, \
-	-1, \
+	1, \
 	$3, \
 	$4)\
 RETURNING \"numEqp\";"
@@ -155,12 +318,14 @@ RETURNING \"numEqp\";"
 	(\
 	valide,\
 	identifiant,\
-	supprime\
+	supprime,\
+  typeprod \
 	)\
 VALUES (\
 	FALSE,\
 	$1,\
-	FALSE)\
+	FALSE, \
+  $2)\
 RETURNING \"idProd\";"
 #define __DB_PG_QUERY_NEW_CHAPITRE \
 "INSERT INTO public.\"Chapitre\" \
@@ -241,7 +406,6 @@ VALUES (\
 	$8);"
 #pragma endregion
 
-
 #pragma region [Dropping Values Query] 
 /// WARNING: ONLY USE THIS WHEN ADDING NEW VALUES HAS FAILED 
 /// AND YOU HAVE TO DELETE THE ALREADY ADDED VALUES, NEVER 
@@ -259,12 +423,13 @@ VALUES (\
 /// - Client: TBA 
 /// //TODO: UPDATE THIS.
 
-
-
+#define __DB_PG_QUERY_DELETE_PRODUCTION \
+"UPDATE public.\"Production\"\
+	SET supprime=TRUE\
+	WHERE \"idProd\"= $1;"
 #pragma endregion
 
-
-
+#pragma reagion [Checking Values Query]
 #define __DB_PG_QUERY_CHECK_TABLE \
 "SELECT \
 CASE WHEN EXISTS\
@@ -275,6 +440,27 @@ WHERE table_name = $1 \
 THEN 1 \
 ELSE 0 \
 END;"
+#define __DB_PG_QUERY_CHECK_TYPE_VAR \
+"SELECT \
+CASE WHEN EXISTS\
+(\
+SELECT 1 FROM public.\"%s\" \
+WHERE %s\
+)\
+THEN 1 \
+ELSE 0 \
+END;"
+#pragma endregion
+
+#pragma region [Getting Values Query]
+
+// TODO:
+#define __DB_PG_QUERY_GET_TYPE_VAR \
+"SELECT * FROM public.\"%s\" \
+ where %s \
+ ORDER BY \"%s\" ASC;"
+
+#pragma endregion
 
 #define __DB_PG_QUERY_DEFINE_TABLE \
 "BEGIN;\
@@ -326,7 +512,8 @@ CREATE TABLE IF NOT EXISTS public.\"Production\"\
     \"idProd\" bigserial NOT NULL,\
     valide boolean NOT NULL,\
     identifiant character varying(50) NOT NULL,\
-    supprime boolean NOT NULL,\
+    supprime boolean NOT NULL, \
+    typeprod character varying(50) NOT NULL,\
     PRIMARY KEY (\"idProd\"),\
     CONSTRAINT un_prod UNIQUE (\"idProd\")\
 );\
@@ -394,7 +581,7 @@ INSERT INTO public.\"Equipe\"\
 VALUES (\
 	-1, \
 	'Aucune Equipe', \
-	0, \
+	1, \
 	'None', \
 	'None');\
 \
@@ -409,7 +596,7 @@ INSERT INTO public.\"Membre\"\
 	\"mdpsM\"\
 	) \
 VALUES (\
-	1,\
+	-1,\
 	'Aucun Chef',\
 	'',\
 	'',\

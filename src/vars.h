@@ -30,14 +30,19 @@ extern char * __DB_PASSWORD;
 #define ERR_NO_ACTION "ERR_NO_ACTION"
 /// Error: Action Provided was Invalid.
 #define ERR_INVALID_ACTION "ERR_INVALID_ACTION"
-/// Error: Action Provided has Missing Arguments.
+/// Error: Actions Has provided no argument when it was needed to.
+#define ERR_NO_ARGUMENTS "ERR_NO_ARGUMENTS"
+/// Error: Action Provided has Missing Obligatory Arguments. (Variables missing will be given as an array name 'args')
 #define ERR_MISSING_ARGUMENTS "ERR_MISSING_ARGUMENTS"
-/// Error:
+/// Error: Action Provided some Invalid Arguments 
+/// (Variables deemed invalid will be given as an array named 'args' and each element will have two variables "arg" "format")
+#define ERR_INVALID_ARGUMENTS "ERR_INVALID_ARGUMENTS"
 #pragma endregion
 
 
 
-// Yes.
+// Used to convert 64-Bit Integers from Machine Byte Order into Network Byte Order (and vise versa) 
+// Used in this project in ../src/db/postgres.c
 
 #if __BIG_ENDIAN__
 # define htonll(x) (x)

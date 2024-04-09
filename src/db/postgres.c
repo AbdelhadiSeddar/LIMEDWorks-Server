@@ -1,11 +1,13 @@
 #include "postgres.h"
 #include "libpq-fe.h"
+#include "structs.h"
 #include <netinet/in.h>
 #include <pthread.h>
 #include <semaphore.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <inttypes.h>
+#include <strings.h>
 
 int __DB_PG_INIT= 0;
 typedef struct PG_CONS_SAVE_t PG_CONS_SAVE;
@@ -29,7 +31,7 @@ int db_pg_initialize()
   pg_conninfo = calloc(100, sizeof(char));
   pthread_mutex_init(&(pg_cons_mutex), NULL);
   snprintf(pg_conninfo, 100,
-          "postgresql://%s:%s@%s:%d/%s?connect_timeout=10&application_name=LIMEDWorks-APISerever",
+          "postgresql://%s:%s@%s:%d/%s?connect_timeout=10&application_name=LIMEDAPI",
            __DB_USERNAME,
            __DB_PASSWORD,
            __DB_URL,
@@ -213,7 +215,7 @@ int db_pg_new_membre(
   res = PQexecParams(
     con,
     __DB_PG_QUERY_NEW_MEMBRE,
-    6,
+    5,
     types,
     __DB_PG_CAST_ARGS_TABLE args,
     lens,
@@ -358,21 +360,27 @@ int db_pg_new_publie_membres(
 }
 
 int64_t db_pg_new_production(
-  const char* Identifiant
+  const char* Identifiant,
+  const char* TypeProd
 )
 {  
   __DB_PG_CONN_INIS
-  __DB_PG_TABLES_INIS(1)
+  __DB_PG_TABLES_INIS(2)
 
   types[0] = __DB_PG_OID_TEXT;
   args[0] = (char *)Identifiant;
   lens[0] = 0;
   form[0] = __DB_PG_FORMAT_STRING;
 
+  types[1] = __DB_PG_OID_TEXT;
+  args[1] = (char *)TypeProd;
+  lens[1] = 0;
+  form[1] = __DB_PG_FORMAT_STRING;
+
   res = PQexecParams(
     con,
     __DB_PG_QUERY_NEW_PRODUCTION,
-    1,
+    2,
     types,
     __DB_PG_CAST_ARGS_TABLE args,
     lens,
@@ -420,7 +428,7 @@ int db_pg_new_chapitre(
   types[2] = __DB_PG_OID_TEXT;
   args[2] = (char *)EditionChapitre;
   lens[2] = 0;
-  form[2] = __DB_PG_FORMAT_BINARY;
+  form[2] = __DB_PG_FORMAT_STRING;
 
   types[3] = __DB_PG_OID_TEXT;
   args[3] = (char *)LieuPublication;
@@ -690,6 +698,2753 @@ int db_pg_new_publication(
   __DB_PG_CONN_END
   return 1;
 }
-
-
 #pragma endregion 
+#pragma region [Deleting Values]
+
+int db_pg_del_production(
+  int64_t IDProduction
+)
+{  
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(1)
+  
+  types[0] = __DB_PG_OID_BIGINT;
+  int64_t arg1 = htonll(IDProduction);
+  args[0] = (char *)&arg1;
+  lens[0] = sizeof(int64_t);
+  form[0] = __DB_PG_FORMAT_BINARY;
+  
+  res = PQexecParams(
+    con,
+    __DB_PG_QUERY_DELETE_PRODUCTION,
+    1,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+
+  if(PQresultStatus(res) != PGRES_COMMAND_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return 0;
+  }
+  
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  return 1;
+}
+#pragma endregion
+#pragma region [Checking Values]
+
+int db_pg_chck_admin(
+  const char* email,
+  const char* mdps
+)
+{  
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(2)
+  char cond[32 * 2]; bzero(cond, 32*2);
+  char arg[32];
+  int mult = 0;
+  int len, totlen = 0;
+
+  if(email != NULL)
+  {
+    totlen += strlen("\"emailA\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"emailA\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)email;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(mdps != NULL)
+  {
+    totlen += strlen("\"mdpsA\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"mdpsA\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)mdps;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  
+  len = strlen(__DB_PG_QUERY_CHECK_TYPE_VAR) + totlen + 2;
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_CHECK_TYPE_VAR, "Admin", cond); 
+  
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+  if(PQresultStatus(res) != PGRES_TUPLES_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+  int re = atoi(PQgetvalue(res, 0, 0));
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  return re;
+}
+
+int db_pg_chck_membre(
+  int IDMembre,
+  const char* Nom, 
+  const char* Prenom, 
+  const char* Grade, 
+  const char* Email, 
+  const char* Mdps
+)
+{  
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(7)
+
+  char cond[32 * 7]; bzero(cond, 32*7);
+  char arg[32];
+  int mult = 0;
+  int len, totlen = 0;
+  if(IDMembre >= 1)
+  {
+    totlen += strlen("\"idM\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "\"idM\"=$%d", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_INT;
+    int arg1 = htonl(IDMembre);
+    args[mult] = (char *)&arg1;
+    lens[mult] = sizeof(int);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  
+  if(Nom != NULL)
+  {
+    totlen = strlen("\"nomM\"=$NN") + (mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"nomM\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Nom;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(Prenom != NULL)
+  {
+    totlen+= strlen("\"prenomM\"=$NN") + (mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"prenomM\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Prenom;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+
+  }
+  if(Grade != NULL)
+  {
+    totlen += strlen("\"grade\"=$NN") + (mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"grade\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Grade;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(Email != NULL)
+  {
+    totlen += strlen("\"emailM\"=$NN") + (mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"emailM\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Email;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+   if(Mdps != NULL)
+  {
+    totlen += strlen("\"mdpsM\"=$NN") + (mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"mdpsM\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Mdps;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+ 
+  len = strlen(__DB_PG_QUERY_CHECK_TYPE_VAR) + totlen + 2;
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_CHECK_TYPE_VAR, "Membre", cond);
+
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+  if(PQresultStatus(res) != PGRES_TUPLES_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+  int re = atoi(PQgetvalue(res, 0, 0));
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  return re;
+}
+
+int db_pg_chck_equipe(
+  int NumEqp,
+  const char* IntituleEquipe,
+  int chefEqp,
+  const char* Acronym,
+  const char* Domaine
+)
+{  
+  if(chefEqp >= 1)
+  {
+    int r = db_pg_chck_membre(chefEqp, NULL, NULL, NULL, NULL, NULL);
+    if(r != 1)
+      return r;
+  }
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(5)
+  char cond[32 * 5]; bzero(cond, 32*5);
+  char arg[32];
+  int mult = 0;
+  int len, totlen = 0;
+
+  if(NumEqp > 0)
+  {
+    totlen += strlen("\"numEqp\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"numEqp\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+	  types[mult] = __DB_PG_OID_INT;
+	  int arg1 = htonl(NumEqp);
+	  args[mult] = (char *)&arg1;
+	  lens[mult] = sizeof(int);
+	  form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(IntituleEquipe != NULL)
+  {
+    totlen += strlen("\"intituleEqp\"=$NN") + (mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"intituleEqp\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)IntituleEquipe;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(chefEqp > 1)
+  {
+    totlen += strlen("\"chefEqp\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"chefEqp\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_INT;
+    int arg2 = htonl(chefEqp);
+    args[mult] = (char *)&arg2;
+    lens[mult] = sizeof(int);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(Acronym != NULL)
+  {
+    totlen += strlen("\"acronyme\"=$NN") + (mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"acronyme\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Acronym;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(Domaine != NULL)
+  {
+    totlen += strlen("\"domaine\"=$NN") + (mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"domaine\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Domaine;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  
+  len = strlen(__DB_PG_QUERY_CHECK_TYPE_VAR) + totlen + 2;
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_CHECK_TYPE_VAR, "Equipe", cond);
+  
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+
+  if(PQresultStatus(res) != PGRES_TUPLES_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+  int re = atoi(PQgetvalue(res, 0, 0));
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  return re;
+}
+
+int db_pg_chck_production(
+  int64_t IDProduction,
+  const char* Identifiant
+)
+{  
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(2)
+  char cond[32 * 2]; bzero(cond, 32*2);
+  char arg[32];
+  int mult = 0;
+  int len, totlen = 0;
+  
+  if(IDProduction > 1)
+  {
+    totlen += strlen("\"idProd\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "\"idProd\"=$%d", mult+1);
+    strncat(cond, arg, 32);
+    
+	  types[mult] = __DB_PG_OID_BIGINT;
+	  int64_t arg1 = htonll(IDProduction);
+	  args[mult] = (char *)&arg1;
+	  lens[mult] = sizeof(int64_t);
+	  form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(Identifiant != NULL)
+  {
+    totlen += strlen("\"identifiant\"=$NN") + (mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"identifiant\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Identifiant;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  
+  len = strlen(__DB_PG_QUERY_CHECK_TYPE_VAR) + totlen + 2;
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_CHECK_TYPE_VAR, "Production", cond); 
+  
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+
+  if(PQresultStatus(res) != PGRES_TUPLES_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+  int re = atoi(PQgetvalue(res, 0, 0));
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  return re;
+}
+
+int db_pg_chck_chapitre(
+  int64_t IDProduction, 
+  const char* IntituleChapitre,
+  const char* EditionChapitre,
+  const char* LieuPublication,
+  const char* Volume, 
+  int64_t DatePublication,
+  const char* IntervalPages
+)
+{  
+  if(IDProduction > -1)
+  {
+    int r = db_pg_chck_production(IDProduction, NULL);
+    if(r != 1)
+      return r;
+  }
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(7)
+  char cond[32 * 7]; bzero(cond, 32*7);
+  char arg[32];
+  int mult = 0;
+  int len, totlen = 0;
+
+  if(IDProduction > 1)
+  {
+    totlen += strlen("\"idProd\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"idProd\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+	  types[mult] = __DB_PG_OID_BIGINT;
+	  int64_t arg1 = htonll(IDProduction);
+	  args[mult] = (char *)&arg1;
+	  lens[mult] = sizeof(int64_t);
+	  form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(IntituleChapitre != NULL)
+  {
+    totlen += strlen("\"intituleChap\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"intituleChap\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)IntituleChapitre;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(EditionChapitre != NULL)
+  {
+    totlen += strlen("\"editionChap\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"editionChap\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)EditionChapitre;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(LieuPublication != NULL)
+  {
+    totlen += strlen("\"lieuPublicationChap\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"lieuPublicationChap\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)LieuPublication;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(Volume != NULL)
+  {
+    totlen += strlen("\"volumeChap\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"volumeChap\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Volume;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(DatePublication > 1)
+  {
+    totlen += strlen("\"datePublicationChap\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"datePublicationChap\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_BIGINT;
+    int64_t arg2 = htonll(DatePublication);
+    args[mult] = (char *)&arg2;
+    lens[mult] = sizeof(int64_t);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(IntervalPages != NULL)
+  {
+    totlen += strlen("\"intervalPagesChap\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"intervalPagesChap\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+	  types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)IntervalPages;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  
+  len = strlen(__DB_PG_QUERY_CHECK_TYPE_VAR) + totlen + 2;
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_CHECK_TYPE_VAR, "Chapitre", cond); 
+  
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+
+  if(PQresultStatus(res) != PGRES_TUPLES_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+  int re = atoi(PQgetvalue(res, 0, 0));
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  return re;
+}
+
+int db_pg_chck_communication(
+  int64_t IDProduction,
+  const char* TitreCommunication,
+  const char* TitreManifestation,
+  int64_t DateDebut,
+  int64_t DateFin,
+  const char* LieuCommunication,
+  const char* TypeCommunication
+)
+{  
+  if(IDProduction > -1)
+  {
+    int r = db_pg_chck_production(IDProduction, NULL);
+    if(r != 1)
+      return r;
+  }
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(7)
+  char cond[32 * 7]; bzero(cond, 32*7);
+  char arg[32];
+  int mult = 0;
+  int len, totlen = 0;
+
+  if(IDProduction > 1)
+  {
+    totlen += strlen("\"idProd\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"idProd\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+	  types[mult] = __DB_PG_OID_BIGINT;
+	  int64_t arg1 = htonll(IDProduction);
+	  args[mult] = (char *)&arg1;
+	  lens[mult] = sizeof(int64_t);
+	  form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(TitreCommunication != NULL)
+  {
+    totlen += strlen("\"titreCom\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"titreCom\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)TitreCommunication;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(TitreManifestation != NULL)
+  {
+    totlen += strlen("\"titreManifestation\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"titreManifestation\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)TitreManifestation;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(DateDebut > 1)
+  {
+    totlen += strlen("\"dateComDeb\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"dateComDeb\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_INT;
+    int64_t arg2 = htonll(DateDebut);
+    args[mult] = (char *)&arg2;
+    lens[mult] = sizeof(int64_t);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(DateFin > 1)
+  {
+    totlen += strlen("\"dateComFin\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"dateComFin\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_BIGINT;
+    int64_t arg3 = htonll(DateFin);
+    args[mult] = (char *)&arg3;
+    lens[mult] = sizeof(int64_t);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(LieuCommunication != NULL)
+  {
+    totlen += strlen("\"\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\".\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)LieuCommunication;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(TypeCommunication != NULL)
+  {
+    totlen += strlen("\"typeCom\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"typeCom\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)TypeCommunication;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  
+  len = strlen(__DB_PG_QUERY_CHECK_TYPE_VAR) + totlen + 2;
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_CHECK_TYPE_VAR, "Communication", cond);
+  
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+
+  if(PQresultStatus(res) != PGRES_TUPLES_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+  int re = atoi(PQgetvalue(res, 0, 0));
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  return re;
+}
+int db_pg_chck_ouvrage(
+  int64_t IDProduction,
+  const char* IntituleOuvrage,
+  const char* EditionOuvrage,
+  const char* LieuPublication,
+  const char* Volume,
+  int64_t DatePublication,
+  int NbrPages
+)
+{  
+  if(IDProduction > -1)
+  {
+    int r = db_pg_chck_production(IDProduction, NULL);
+    if(r != 1)
+      return r;
+  }
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(7)
+  char cond[32 * 7]; bzero(cond, 32*7);
+  char arg[32];
+  int mult = 0;
+  int len, totlen = 0;
+
+	if(IDProduction > 1)
+  {
+    totlen += strlen("\"idProd\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"idProd\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+	  types[mult] = __DB_PG_OID_BIGINT;
+	  int64_t arg1 = htonll(IDProduction);
+	  args[mult] = (char *)&arg1;
+	  lens[mult] = sizeof(int64_t);
+	  form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(IntituleOuvrage != NULL)
+  {
+    totlen += strlen("\"intituleOuv\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"intituleOuv\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)IntituleOuvrage;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(EditionOuvrage != NULL)
+  {
+    totlen += strlen("\"editionOuv\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"editionOuv\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)EditionOuvrage;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(LieuPublication != NULL)
+  {
+    totlen += strlen("\"lieuPublicationOuv\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"lieuPublicationOuv\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)LieuPublication;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(Volume != NULL)
+  {
+    totlen += strlen("\"volumeOuv\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"volumeOuv\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Volume;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(DatePublication > 1)
+  {
+    totlen += strlen("\"datePublicationOuv\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"datePublicationOuv\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_BIGINT;
+    int64_t arg2 = htonll(DatePublication);
+    args[mult] = (char *)&arg2;
+    lens[mult] = sizeof(int64_t);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(NbrPages > 1)
+  {
+    totlen += strlen("\"nbrPages\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"nbrPages\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_INT;
+    int arg3 = htonl(NbrPages);
+    args[mult] = (char *)&arg3;
+    lens[mult] = sizeof(int);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  
+  len = strlen(__DB_PG_QUERY_CHECK_TYPE_VAR) + totlen + 2;
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_CHECK_TYPE_VAR, "Ouvrage", cond); 
+  
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+
+  if(PQresultStatus(res) != PGRES_TUPLES_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+  int re = atoi(PQgetvalue(res, 0, 0));
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  return re;
+}
+int db_pg_chck_publication(
+  int64_t IDProduction,
+  const char* TitrePublication,
+  const char* TitreJournal,
+  const char* VolumePublication,
+  const char* NumeroPage,
+  const char* IntervalPagesPub,
+  int64_t Date,
+  const char* Type 
+)
+{  
+  if(IDProduction > -1)
+  {
+    int r = db_pg_chck_production(IDProduction, NULL);
+    if(r != 1)
+      return r;
+  }
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(8)
+  char cond[32 * 8]; bzero(cond, 32*8);
+  char arg[32];
+  int mult = 0;
+  int len, totlen = 0;
+
+	if(IDProduction > 1)
+  {
+    totlen += strlen("\"idProd\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"idProd\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+	  types[mult] = __DB_PG_OID_BIGINT;
+	  int64_t arg1 = htonll(IDProduction);
+	  args[mult] = (char *)&arg1;
+	  lens[mult] = sizeof(int64_t);
+	  form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(TitrePublication != NULL)
+  {
+    totlen += strlen("\"titrePub+\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\".\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)TitrePublication;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(TitreJournal != NULL)
+  {
+    totlen += strlen("\"titreJournal\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"titreJournal\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)TitreJournal;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(VolumePublication != NULL)
+  {
+    totlen += strlen("\"volumePub\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"volumePub\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)VolumePublication;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(NumeroPage != NULL)
+  {
+    totlen += strlen("\"numPage\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"numPage\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)NumeroPage;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(IntervalPagesPub != NULL)
+  {
+    totlen += strlen("\"intervalPagesPub\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"intervalPagesPub\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)IntervalPagesPub;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(Date > 1)
+  {
+    totlen += strlen("\"datePub\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"datePub\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_BIGINT;
+    int64_t arg2 = htonll(Date);
+    args[mult] = (char *)&arg2;
+    lens[mult] = sizeof(int64_t);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(Type != NULL)
+  {
+    totlen += strlen("\"type\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"type\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Type;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  
+  len = strlen(__DB_PG_QUERY_CHECK_TYPE_VAR) + totlen + 2;
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_CHECK_TYPE_VAR, "Publication", cond); 
+  
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+
+  if(PQresultStatus(res) != PGRES_TUPLES_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+  int re = atoi(PQgetvalue(res, 0, 0));
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  return re;
+}
+int db_pg_chck_publie(
+  int IDMembre,
+  int64_t IDProduction,
+  int64_t Date
+)
+{  
+  if(IDProduction > -1)
+  {
+    int r = db_pg_chck_production(IDProduction, NULL);
+    if(r != 1)
+      return r;
+  }
+  if(IDMembre >= 1)
+  {
+    int r = db_pg_chck_membre(IDMembre, NULL, NULL, NULL, NULL, NULL);
+    if(r != 1)
+      return r;
+  }
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(3)
+  char cond[32 * 3]; bzero(cond, 32*3);
+  char arg[32];
+  int mult = 0;
+  int len, totlen = 0;
+
+	if(IDProduction > 1)
+  {
+    totlen += strlen("\"idProd\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"idProd\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+	  types[mult] = __DB_PG_OID_BIGINT;
+	  int64_t arg1 = htonll(IDProduction);
+	  args[mult] = (char *)&arg1;
+	  lens[mult] = sizeof(int64_t);
+	  form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+
+  if(IDMembre > 1)
+  {
+    totlen += strlen("\"idM\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"idM\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_INT;
+    int arg2 = htonl(IDMembre);
+    args[mult] = (char *)&arg2;
+    lens[mult] = sizeof(int);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(Date > 1)
+  {
+    totlen += strlen("\"date\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"date\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_BIGINT;
+    int64_t arg3 = htonll(Date);
+    args[mult] = (char *)&arg3;
+    lens[mult] = sizeof(int64_t);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+
+  len = strlen(__DB_PG_QUERY_CHECK_TYPE_VAR) + totlen + 2;
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_CHECK_TYPE_VAR, "Publie", cond); 
+  
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+
+  if(PQresultStatus(res) != PGRES_TUPLES_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+  int re = atoi(PQgetvalue(res, 0, 0));
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  return re;
+}
+#pragma endregion
+
+#pragma region [Getting Values]
+
+int db_pg_get_equipes(
+  int* nReturns,
+  EQUIPE*** Returns,
+  int NumEqp,
+  const char* IntituleEquipe,
+  int chefEqp,
+  const char* Acronym,
+  const char* Domaine
+)
+{  
+  if(chefEqp >= 1)
+  {
+    int r = db_pg_chck_membre(chefEqp, NULL, NULL, NULL, NULL, NULL);
+    if(r != 1)
+      return r;
+  }
+  if(NumEqp >= 0)
+  {
+    int r = db_pg_chck_equipe(NumEqp, NULL, -1, NULL, NULL);
+    if(r != 1)
+      return r;
+  }
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(5)
+  char cond[32 * 5]; bzero(cond, 32*5);
+  char arg[32];
+  int mult = 0;
+  int len, totlen = 0;
+
+  if(NumEqp > 0)
+  {
+    totlen += strlen("\"numEqp\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"numEqp\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+	  types[mult] = __DB_PG_OID_INT;
+	  int arg1 = htonl(NumEqp);
+	  args[mult] = (char *)&arg1;
+	  lens[mult] = sizeof(int);
+	  form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(IntituleEquipe != NULL)
+  {
+    totlen += strlen("\"intituleEqp\"=$NN") + (mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"intituleEqp\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)IntituleEquipe;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(chefEqp > 1)
+  {
+    totlen += strlen("\"chefEqp\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"chefEqp\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_INT;
+    int arg2 = htonl(chefEqp);
+    args[mult] = (char *)&arg2;
+    lens[mult] = sizeof(int);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(Acronym != NULL)
+  {
+    totlen += strlen("\"acronyme\"=$NN") + (mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"acronyme\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Acronym;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(Domaine != NULL)
+  {
+    totlen += strlen("\"domaine\"=$NN") + (mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"domaine\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Domaine;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+
+  if(!mult)
+  {
+    totlen += 5;
+    strcat(cond, "TRUE ");
+  }
+  
+  len = strlen(__DB_PG_QUERY_GET_TYPE_VAR) + totlen + 2;
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_GET_TYPE_VAR, "Equipe", cond, "numEqp");
+  
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+
+  if(PQresultStatus(res) != PGRES_TUPLES_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+  int re = 1;
+
+  *nReturns = PQntuples(res);
+  if(*nReturns >= 1)
+  {
+    *Returns = calloc(*nReturns, sizeof(EQUIPE *));
+    int numeqp_t = PQfnumber(res, "\"numEqp\"");
+    int chefeqp_t = PQfnumber(res, "\"chefEqp\"");
+    int intitule_t = PQfnumber(res, "\"intituleEqp\"");
+    int acronym_t = PQfnumber(res, "acronyme");
+    int domaine_t = PQfnumber(res, "domaine");
+    for (int i = 0; i < *nReturns; i++) {
+      (*Returns)[i] = calloc(1, sizeof(EQUIPE));
+      (*Returns)[i]->ID = atoi(PQgetvalue(res, i, numeqp_t));
+      (*Returns)[i]->IDCHEF = atoi(PQgetvalue(res, i, chefeqp_t));
+      (*Returns)[i]->INTITULE = calloc(PQgetlength(res, i, intitule_t)+1, sizeof(char));
+	    strcpy((*Returns)[i]->INTITULE ,PQgetvalue(res, i, intitule_t));
+      (*Returns)[i]->ACRONYM = calloc(PQgetlength(res, i, acronym_t)+1, sizeof(char));
+	    strcpy((*Returns)[i]->ACRONYM ,PQgetvalue(res, i, acronym_t));
+      (*Returns)[i]->DOMAINE = calloc(PQgetlength(res, i, domaine_t)+1, sizeof(char));
+	    strcpy((*Returns)[i]->DOMAINE ,PQgetvalue(res, i, domaine_t));
+    }
+  }
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  return re;
+}
+int db_pg_get_membre(
+  int* nReturns,
+  MEMBRE*** Returns,
+  int IDMembre,
+  int NumEqp,
+  const char* Nom, 
+  const char* Prenom, 
+  const char* Grade, 
+  const char* Email, 
+  const char* Mdps
+)
+{
+  if(IDMembre >= 1)
+  {
+    int r = db_pg_chck_membre(IDMembre, NULL, NULL, NULL, NULL, NULL);
+    if(r != 1)
+      return r;
+  }
+  if(NumEqp >= 0)
+  {
+    int r = db_pg_chck_equipe(NumEqp, NULL, -1, NULL, NULL);
+    if(r != 1)
+      return r;
+  }
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(7)
+
+  char cond[32 * 7]; bzero(cond, 32*7);
+  char arg[32];
+  int mult = 0;
+  int len, totlen = 0;
+  if(IDMembre >= 1)
+  {
+    totlen += strlen("\"idM\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "\"idM\"=$%d", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_INT;
+    int arg1 = htonl(IDMembre);
+    args[mult] = (char *)&arg1;
+    lens[mult] = sizeof(int);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+
+  if(NumEqp >= 1)
+  {
+    totlen += strlen("\"numEqp\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "\"numEqp\"=$%d", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_INT;
+    int arg2 = htonl(NumEqp);
+    args[mult] = (char *)&arg2;
+    lens[mult] = sizeof(int);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+
+  if(Nom != NULL)
+  {
+    totlen = strlen("\"nomM\"=$NN") + (mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"nomM\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Nom;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(Prenom != NULL)
+  {
+    totlen+= strlen("\"prenomM\"=$NN") + (mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"prenomM\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Prenom;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+
+  }
+  if(Grade != NULL)
+  {
+    totlen += strlen("\"grade\"=$NN") + (mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"grade\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Grade;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(Email != NULL)
+  {
+    totlen += strlen("\"emailM\"=$NN") + (mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"emailM\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Email;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+   if(Mdps != NULL)
+  {
+    totlen += strlen("\"mdpsM\"=$NN") + (mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"mdpsM\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Mdps;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(!mult)
+  {
+    totlen += 5;
+    strcat(cond, "TRUE ");
+  }
+  len = strlen(__DB_PG_QUERY_GET_TYPE_VAR) + totlen + 8 + 5;
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_GET_TYPE_VAR, "Membre", cond, "idM");
+
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+  if(PQresultStatus(res) != PGRES_TUPLES_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+  int re = 1;
+
+  *nReturns = PQntuples(res);
+  if(*nReturns >= 1)
+  {
+    *Returns = calloc(*nReturns, sizeof(MEMBRE*));
+    int id_t = PQfnumber(res, "\"idM\"");
+    int ideq_t = PQfnumber(res, "\"numEqp\"");
+	  int nom_t = PQfnumber(res, "\"nomM\"");
+	  int prenom_t = PQfnumber(res, "\"prenomM\"");
+	  int email_t = PQfnumber(res, "\"emailM\"");
+	  int grade_t = PQfnumber(res, "\"grade\"");
+    for (int i = 0; i < *nReturns; i++) {
+      (*Returns)[i] = calloc(1, sizeof(MEMBRE));
+      (*Returns)[i]->ID = atoi(PQgetvalue(res, i, id_t));
+      (*Returns)[i]->IDEq = atoi(PQgetvalue(res, i, ideq_t));
+      (*Returns)[i]->NOM = calloc(PQgetlength(res, i, nom_t)+1, sizeof(char));
+	    strcpy((*Returns)[i]->NOM ,PQgetvalue(res, i, nom_t));
+      (*Returns)[i]->PRENOM = calloc(PQgetlength(res, i, prenom_t)+1, sizeof(char));
+	    strcpy((*Returns)[i]->PRENOM ,PQgetvalue(res, i, prenom_t));
+      (*Returns)[i]->EMAIL = calloc(PQgetlength(res, i, email_t)+1, sizeof(char));
+	    strcpy((*Returns)[i]->EMAIL ,PQgetvalue(res, i, email_t));
+      (*Returns)[i]->GRADE= calloc(PQgetlength(res, i, grade_t)+1, sizeof(char));
+	    strcpy((*Returns)[i]->GRADE ,PQgetvalue(res, i, grade_t));
+    }
+  }
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  return re;
+}
+
+int db_pg_get_publie(
+  int *nReturns,
+  PUBLIE ***Returns,
+  int IDMembre,
+  int64_t IDProduction,
+  int64_t DateDebut,
+  int64_t DateFin
+)
+{  
+  if(IDProduction > -1)
+  {
+    int r = db_pg_chck_production(IDProduction, NULL);
+    if(r != 1)
+      return r;
+  }
+  if(IDMembre >= 1)
+  {
+    int r = db_pg_chck_membre(IDMembre, NULL, NULL, NULL, NULL, NULL);
+    if(r != 1)
+      return r;
+  }
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(3)
+  char cond[64 * 3]; bzero(cond, 64*3);
+  char arg[64];
+  int mult = 0;
+  int len, totlen = 0;
+
+	if(IDProduction > 1)
+  {
+    totlen += strlen("\"idProd\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"idProd\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+	  types[mult] = __DB_PG_OID_BIGINT;
+	  int64_t arg1 = htonll(IDProduction);
+	  args[mult] = (char *)&arg1;
+	  lens[mult] = sizeof(int64_t);
+	  form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+
+  if(IDMembre > 1)
+  {
+    totlen += strlen("\"idM\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"idM\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_INT;
+    int arg2 = htonl(IDMembre);
+    args[mult] = (char *)&arg2;
+    lens[mult] = sizeof(int);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(DateDebut != 1)
+  {
+    totlen += strlen("\"date\"=$NN") + DateFin > -1 ? strlen("(> AND date <= $NN)") : 0;
+    bzero(arg, 64 * sizeof(char));
+    if(DateFin == -1)
+      snprintf(
+        arg,
+        64, 
+        "%s(\"date\">=$%d AND \"date\" <=$%d)", 
+        mult ? " AND " : "",
+        mult +1,
+        mult +2
+      );
+    else
+      snprintf(
+        arg,
+        64, 
+        "%s\"date\"=$%d", 
+        mult ? " AND " : "",
+        mult +1);
+
+    strncat(cond, arg, 64);
+    
+    types[mult] = __DB_PG_OID_BIGINT;
+    int64_t arg3 = htonll(DateDebut);
+    args[mult] = (char *)&arg3;
+    lens[mult] = sizeof(int64_t);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+    if(DateFin != -1)
+    {
+      types[mult] = __DB_PG_OID_BIGINT;
+      int64_t arg4 = htonll(DateFin);
+      args[mult] = (char *)&arg4;
+      lens[mult] = sizeof(int64_t);
+      form[mult] = __DB_PG_FORMAT_BINARY;
+      mult++;
+    }
+  }
+
+  if(!mult)
+  {
+    totlen += 5;
+    strcat(cond, "TRUE ");
+  }
+
+  len = strlen(__DB_PG_QUERY_GET_TYPE_VAR) + totlen + 8 +5;
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_GET_TYPE_VAR, "Publie", cond, "idProd"); 
+  
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+
+  if(PQresultStatus(res) != PGRES_TUPLES_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+  int re = 1;
+
+  *nReturns = PQntuples(res);
+  if(*nReturns >= 1)
+  {
+    *Returns = calloc(*nReturns, sizeof(PUBLIE *));
+	  int idm_t = PQfnumber(res, "\"idM\"");
+    int idProd_t= PQfnumber(res, "\"idProd\"");
+    int date_t = PQfnumber(res, "date");
+    for (int i = 0; i < *nReturns; i++) {
+      (*Returns)[i] = calloc(1, sizeof(PUBLIE));
+      (*Returns)[i]->IDMembre = atoi(PQgetvalue(res, i, idm_t));
+      (*Returns)[i]->IDProduction = strtoll(PQgetvalue(res, i, idProd_t), NULL, 10);
+      (*Returns)[i]->Date = strtoll(PQgetvalue(res, i, date_t), NULL, 10);	    
+    }
+  }
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  return re;
+}  
+int db_pg_get_production( 
+  int *nReturns,
+  PRODUCTION ***Returns,
+  int64_t *IDProductions,
+  int nProductions,
+  const char** Identifiants,
+  int nIdentifiants,
+  const char* TypeProduction
+)
+{  
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(2 + (nIdentifiants < 0 ? 0 : nIdentifiants) + (nProductions < 0 ? 0 : nProductions ))
+  char cond[32 * 2 + sizeof(char) * 9 * (nProductions < 0 ? 0 : nProductions )+ sizeof(char) * 9 * (nIdentifiants < 0 ? 0 : nIdentifiants)];
+  bzero(cond, 32*2 + sizeof(char) * 9 * (nProductions < 0 ? 0 : nProductions ) + sizeof(char) * 9 * (nIdentifiants < 0 ? 0 : nIdentifiants));
+  char arg[32];
+  int mult = 0, rep=0;
+  int len, totlen = 0;
+  
+  if(nProductions >= 1)
+  {
+    totlen += strlen("\"idProd\"") + nProductions > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nProductions : strlen("= $NNNNNN");
+    if(nProductions == 1)
+    {
+      bzero(arg, 32 * sizeof(char));
+      snprintf(arg, 32, "\"idProd\"=$%d", mult+1);
+      strncat(cond, arg, 32);
+    
+	    types[mult] = __DB_PG_OID_BIGINT;
+	    int64_t arg1 = htonll(IDProductions[0]);
+	    args[mult] = (char *)&arg1;
+	    lens[mult] = sizeof(int64_t);
+	    form[mult] = __DB_PG_FORMAT_BINARY;
+      mult++;
+    }
+    else {
+      bzero(arg, 32 * sizeof(char));
+      snprintf(arg, 32, "\"idProd\" IN (");
+      strncat(cond, arg, 32);
+      int64_t *nums = calloc(nProductions, sizeof(int64_t));
+      for(int i  = 0 ; i < nProductions ; i++)
+      {
+        bzero(arg, 32 * sizeof(char));
+        snprintf(arg, 32, "%s$%d", i == 0 ? "": ", ", mult+1);
+        strncat(cond, arg, 32);
+    
+	      types[mult] = __DB_PG_OID_BIGINT;
+	      nums[i] = htonll((uint64_t)IDProductions[i]);
+	      args[mult] = (char *)&(nums[i]);
+	      lens[mult] = sizeof(int64_t);
+	      form[mult] = __DB_PG_FORMAT_BINARY;
+        mult++;
+      }
+      strcat(cond, ")");
+    }
+  }
+  if(nIdentifiants >= 1)
+  {
+    totlen += strlen("\"identifiant\"") + nIdentifiants > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nIdentifiants: strlen("= $NNNNNN");
+    if(nIdentifiants == 1)
+    {
+      bzero(arg, 32 * sizeof(char));
+      snprintf(arg, 32, "\"identifiant\"=$%d", mult+1);
+      strncat(cond, arg, 32);
+    
+	    types[mult] = __DB_PG_OID_TEXT;
+	    args[mult] = (char *)Identifiants[0];
+	    lens[mult] = 0;
+	    form[mult] = __DB_PG_FORMAT_STRING;
+      mult++;
+    }
+    else {
+      bzero(arg, 32 * sizeof(char));
+      snprintf(arg, 32, "\"identifiant\" IN (");
+      strncat(cond, arg, 32);
+      int64_t *nums = calloc(nIdentifiants, sizeof(int64_t));
+      for(int i  = 0 ; i < nIdentifiants ; i++)
+      {
+        bzero(arg, 32 * sizeof(char));
+        snprintf(arg, 32, "%s$%d", i == 0 ? "": ", ", mult+1);
+        strncat(cond, arg, 32);
+    
+	      types[mult] = __DB_PG_OID_TEXT;
+	      args[mult] = (char *)Identifiants[i];
+	      lens[mult] = 0;
+	      form[mult] = __DB_PG_FORMAT_STRING;
+        mult++;
+      }
+    }
+  }
+  if(TypeProduction != NULL)
+  {
+    totlen += strlen("\"typeprod\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"typeprod\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)TypeProduction;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+
+
+  if(!mult)
+  {
+    totlen += 5;
+    strcat(cond, "TRUE ");
+  }
+
+  len = strlen(__DB_PG_QUERY_GET_TYPE_VAR) + totlen + 8 + 5;
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_GET_TYPE_VAR, "Production", cond, "idProd"); 
+  
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+
+  if(PQresultStatus(res) != PGRES_TUPLES_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+  
+  int re = PQntuples(res);
+  if(re >= 1)
+  {
+	  int idprod_t = PQfnumber(res, "\"idProd\"");
+    int ident_t= PQfnumber(res, "identifiant");
+    int valide_t = PQfnumber(res, "\"valide\"");
+    int supp_t = PQfnumber(res, "\"supprime\"");
+    int typeprod_t = PQfnumber(res, "\"typeprod\"");
+    if(*nReturns < 0)
+    {
+      *nReturns = re;
+      *Returns = calloc(*nReturns, sizeof(PRODUCTION *));
+      for (int i = 0; i < *nReturns; i++) 
+      {
+        char *Type = PQgetvalue(res, i, typeprod_t);
+        if(!strcmp(Type, "chapitre"))
+          (*Returns)[i] = calloc(1, sizeof(CHAPITRE));
+        else if(!strcmp(Type, "communication"))
+          (*Returns)[i] = calloc(1, sizeof(COMMUNICATION));
+        else if(!strcmp(Type, "publication"))
+          (*Returns)[i] = calloc(1, sizeof(PUBLICATION));
+        else if(!strcmp(Type, "ouvrage"))
+          (*Returns)[i] = calloc(1, sizeof(OUVRAGE));
+        else
+          (*Returns)[i] = calloc(1, sizeof(PRODUCTION));
+
+        (*Returns)[i]->ID = strtoll(PQgetvalue(res, i, idprod_t), NULL, 10);
+        (*Returns)[i]->VALIDE = !strcmp(PQgetvalue(res, i, valide_t), "FALSE");
+        (*Returns)[i]->SUPPRIMER = !strcmp(PQgetvalue(res, i, supp_t), "FALSE");
+        (*Returns)[i]->IDENTIFIANT = calloc(PQgetlength(res, i, ident_t) + 1, sizeof(char));
+        strcpy((*Returns)[i]->IDENTIFIANT, PQgetvalue(res, i, ident_t));
+      }
+    }
+    else
+    {
+      for (size_t i = 0; i < re; i++) { 
+        char *Type = PQgetvalue(res, i, typeprod_t);
+        int64_t id = strtoll(PQgetvalue(res, i, idprod_t), NULL, 10);
+        int Empty = 0;
+        for (int u = 0; u < *nReturns; u++) {
+          if((*Returns)[u] == NULL)
+          {
+            if(!strcmp(Type, "chapitre")) {
+              (*Returns)[u] = calloc(1, sizeof(CHAPITRE));
+            }
+            else if(!strcmp(Type, "communication")) {
+              (*Returns)[u] = calloc(1, sizeof(COMMUNICATION));
+            }
+            else if(!strcmp(Type, "publication")) {
+              (*Returns)[u] = calloc(1, sizeof(PUBLICATION));
+            }
+            else if(!strcmp(Type, "ouvrage")) {
+              (*Returns)[u] = calloc(1, sizeof(OUVRAGE));
+            }
+            else {
+              (*Returns)[u] = calloc(1, sizeof(PRODUCTION));
+            }
+            Empty = 1;
+          }
+          if((*Returns)[u]->ID == id || Empty)
+          {
+            (*Returns)[u]->ID = Empty ? id : (*Returns)[u]->ID;
+            (*Returns)[u]->VALIDE = !strcmp(PQgetvalue(res, i, valide_t), "FALSE");
+            (*Returns)[u]->SUPPRIMER = !strcmp(PQgetvalue(res, i, supp_t), "FALSE");
+            (*Returns)[u]->IDENTIFIANT = calloc(PQgetlength(res, i, ident_t) + 1, sizeof(char));
+            strcpy((*Returns)[u]->IDENTIFIANT, PQgetvalue(res, i, ident_t));
+            (*Returns)[u]->TYPEPROD = calloc(strlen(Type) +1, sizeof(char));
+	          strcpy((*Returns)[u]->TYPEPROD , Type);
+            break;
+          }
+        }
+      }
+    }
+  }
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  return 1;
+}
+
+int db_pg_get_chapitre(
+  int* nReturns,
+	CHAPITRE*** Returns,
+  int64_t *IDProductions,
+  int nProductions,
+  const char* IntituleChapitre,
+  const char* EditionChapitre,
+  const char* LieuPublication,
+  const char* Volume, 
+  int64_t DatePublicationDeb,
+  int64_t DatePublicationFin,
+  const char* IntervalPages
+)
+{  
+  if(nProductions == 1)
+  {
+    int r = db_pg_chck_production(IDProductions[0], NULL);
+    if(r != 1)
+      return r;
+  }
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(8 + (nProductions < 0 ? 0 : nProductions ))
+  char cond[128 * 8 + sizeof(char) * 9 * (nProductions < 0 ? 0 : nProductions)]; 
+  bzero(cond, 128*8 + sizeof(char) * 9 * (nProductions < 0 ? 0 : nProductions));
+  char arg[128];
+  int mult = 0;
+  int len, totlen = 0;
+
+	if(nProductions >= 1)
+  {
+    totlen += strlen("\"idProd\"") + nProductions > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nProductions : strlen("= $NNNNNN");
+    if(nProductions == 1)
+    {
+      bzero(arg, 32 * sizeof(char));
+      snprintf(arg, 32, "\"idProd\"=$%d", mult+1);
+      strncat(cond, arg, 32);
+    
+	    types[mult] = __DB_PG_OID_BIGINT;
+	    int64_t arg1 = htonll(IDProductions[0]);
+	    args[mult] = (char *)&arg1;
+	    lens[mult] = sizeof(int64_t);
+	    form[mult] = __DB_PG_FORMAT_BINARY;
+      mult++;
+    }
+    else {
+      bzero(arg, 32 * sizeof(char));
+      snprintf(arg, 32, "\"idProd\" IN (");
+      strncat(cond, arg, 32);
+      int64_t *nums = calloc(nProductions, sizeof(int64_t));
+      for(int i  = 0 ; i < nProductions ; i++)
+      {
+        bzero(arg, 32 * sizeof(char));
+        snprintf(arg, 32, "%s$%d", i == 0 ? "": ", ", mult+1);
+        strncat(cond, arg, 32);
+    
+	      types[mult] = __DB_PG_OID_BIGINT;
+	      nums[i] = htonll((uint64_t)IDProductions[i]);
+	      args[mult] = (char *)&(nums[i]);
+	      lens[mult] = sizeof(int64_t);
+	      form[mult] = __DB_PG_FORMAT_BINARY;
+        mult++;
+      }
+      strcat(cond, ")");
+    }
+  }
+  if(IntituleChapitre != NULL)
+  {
+    totlen += strlen("\"intituleChap\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"intituleChap\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)IntituleChapitre;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(EditionChapitre != NULL)
+  {
+    totlen += strlen("\"editionChap\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"editionChap\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)EditionChapitre;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(LieuPublication != NULL)
+  {
+    totlen += strlen("\"lieuPublicationChap\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"lieuPublicationChap\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)LieuPublication;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(Volume != NULL)
+  {
+    totlen += strlen("\"volumeChap\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"volumeChap\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Volume;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(DatePublicationDeb != -1)
+  {
+    totlen += strlen("\"datePublicationChap\"=$NN") + DatePublicationFin > -1 ? strlen("(> AND datePublicationChap <= $NN)") : 0;
+    bzero(arg, 128 * sizeof(char));
+    if(DatePublicationFin == -1)
+      snprintf(
+        arg,
+        128, 
+        "%s(\"datePublicationChap\">=$%d AND \"datePublicationChap\" <=$%d)", 
+        mult ? " AND " : "",
+        mult +1,
+        mult +2
+      );
+    else
+      snprintf(
+        arg,
+        64, 
+        "%s\"datePublicationChap\"=$%d", 
+        mult ? " AND " : "",
+        mult +1);
+
+    strncat(cond, arg, 128);
+    
+    types[mult] = __DB_PG_OID_BIGINT;
+    int64_t arg3 = htonll(DatePublicationDeb);
+    args[mult] = (char *)&arg3;
+    lens[mult] = sizeof(int64_t);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+    if(DatePublicationFin != -1)
+    {
+      types[mult] = __DB_PG_OID_BIGINT;
+      int64_t arg4 = htonll(DatePublicationFin);
+      args[mult] = (char *)&arg4;
+      lens[mult] = sizeof(int64_t);
+      form[mult] = __DB_PG_FORMAT_BINARY;
+      mult++;
+    }
+  }
+  if(IntervalPages != NULL)
+  {
+    totlen += strlen("\"intervalPagesChap\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"intervalPagesChap\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+	  types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)IntervalPages;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(!mult)
+  {
+    totlen += 5;
+    strcat(cond, "TRUE ");
+  }
+
+  len = strlen(__DB_PG_QUERY_GET_TYPE_VAR) + totlen + 8 + 5 ;
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_GET_TYPE_VAR, "Chapitre", cond, "idProd"); 
+  
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+
+  if(PQresultStatus(res) != PGRES_TUPLES_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+
+  *nReturns = PQntuples(res);
+  if(*nReturns >= 1)
+  {
+    *Returns = calloc(*nReturns, sizeof(CHAPITRE *));
+	  int idProd_t    = PQfnumber(res, "\"idProd\"");
+    int intitule_t   = PQfnumber(res, "\"intituleChap\"");
+    int edition_t    = PQfnumber(res, "\"editionChap\"");
+    int lieu_t      = PQfnumber(res, "\"lieuPublicationChap\"");
+    int vol_t       = PQfnumber(res, "\"volumeChap\"");
+    int date_t      = PQfnumber(res, "\"datePublicationChap\"");
+    int interval_t  = PQfnumber(res, "\"intervalPagesChap\"");
+    for (int i = 0; i < *nReturns; i++) {
+      (*Returns)[i] = calloc(1, sizeof(CHAPITRE));
+      (*Returns)[i]->ID = strtoll(PQgetvalue(res, i, idProd_t), NULL, 10);
+      (*Returns)[i]->INTITULE = calloc(PQgetlength(res, i, intitule_t)+1, sizeof(char));
+      strcpy((*Returns)[i]->INTITULE ,PQgetvalue(res, i, intitule_t));
+	    (*Returns)[i]->EDITION = calloc(PQgetlength(res, i, edition_t)+1, sizeof(char));
+      strcpy((*Returns)[i]->EDITION ,PQgetvalue(res, i, edition_t));
+      (*Returns)[i]->LIEU = calloc(PQgetlength(res, i, lieu_t)+1, sizeof(char));
+      strcpy((*Returns)[i]->LIEU ,PQgetvalue(res, i, lieu_t));
+      (*Returns)[i]->VOLUME = calloc(PQgetlength(res, i, vol_t)+1, sizeof(char));
+	    strcpy((*Returns)[i]->VOLUME ,PQgetvalue(res, i, vol_t));
+      (*Returns)[i]->DATE = strtoll(PQgetvalue(res, i, date_t), NULL, 10);
+      (*Returns)[i]->INTERVAL = calloc(PQgetlength(res, i, interval_t)+1, sizeof(char));
+	    strcpy((*Returns)[i]->INTERVAL ,PQgetvalue(res, i, interval_t));
+    }
+  }
+  
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  {
+    int n;
+    int64_t* IDProds= calloc(sizeof(int64_t), *nReturns);
+    for (int i = 0; i < *nReturns; i++) 
+      IDProds[i] =  (*Returns)[i]->ID;
+    
+    int re = db_pg_get_production(
+      nReturns,
+      (PRODUCTION ***)Returns,
+      IDProds,
+      *nReturns,
+      NULL,
+      -1,
+      NULL
+    );
+    if(re != 1)
+      return re;
+  }
+  return 1;
+}
+
+int db_pg_get_communication(
+  int* nReturns,
+  COMMUNICATION*** Returns,
+  int64_t *IDProductions,
+  int nProductions,
+  const char* TitreCommunication,
+  const char* TitreManifestation,
+  int64_t DateDebut,
+  int64_t DateFin,
+  const char* LieuCommunication,
+  const char* TypeCommunication
+)
+{  
+  if(nProductions == 1)
+  {
+    int r = db_pg_chck_production(IDProductions[0], NULL);
+    if(r != 1)
+      return r;
+  }
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(7+ (nProductions < 0 ? 0 : nProductions ))
+  char cond[32 * 7 + sizeof(char) * 9 * (nProductions < 0 ? 0 : nProductions)];
+  bzero(cond, 32*7 + sizeof(char) * 9 * (nProductions < 0 ? 0 : nProductions));
+  char arg[32];
+  int mult = 0;
+  int len, totlen = 0;
+
+  if(nProductions >= 1)
+  {
+    totlen += strlen("\"idProd\"") + nProductions > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nProductions : strlen("= $NNNNNN");
+    if(nProductions == 1)
+    {
+      bzero(arg, 32 * sizeof(char));
+      snprintf(arg, 32, "\"idProd\"=$%d", mult+1);
+      strncat(cond, arg, 32);
+    
+	    types[mult] = __DB_PG_OID_BIGINT;
+	    int64_t arg1 = htonll(IDProductions[0]);
+	    args[mult] = (char *)&arg1;
+	    lens[mult] = sizeof(int64_t);
+	    form[mult] = __DB_PG_FORMAT_BINARY;
+      mult++;
+    }
+    else {
+      bzero(arg, 32 * sizeof(char));
+      snprintf(arg, 32, "\"idProd\" IN (");
+      strncat(cond, arg, 32);
+      int64_t *nums = calloc(nProductions, sizeof(int64_t));
+      for(int i  = 0 ; i < nProductions ; i++)
+      {
+        bzero(arg, 32 * sizeof(char));
+        snprintf(arg, 32, "%s$%d", i == 0 ? "": ", ", mult+1);
+        strncat(cond, arg, 32);
+    
+	      types[mult] = __DB_PG_OID_BIGINT;
+	      nums[i] = htonll((uint64_t)IDProductions[i]);
+	      args[mult] = (char *)&(nums[i]);
+	      lens[mult] = sizeof(int64_t);
+	      form[mult] = __DB_PG_FORMAT_BINARY;
+        mult++;
+      }
+      strcat(cond, ")");
+    }
+  }
+  if(TitreCommunication != NULL)
+  {
+    totlen += strlen("\"titreCom\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"titreCom\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)TitreCommunication;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(TitreManifestation != NULL)
+  {
+    totlen += strlen("\"titreManifestation\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"titreManifestation\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)TitreManifestation;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(DateDebut > 1)
+  {
+    totlen += strlen("\"dateComDeb\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"dateComDeb\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_INT;
+    int64_t arg2 = htonll(DateDebut);
+    args[mult] = (char *)&arg2;
+    lens[mult] = sizeof(int64_t);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(DateFin > 1)
+  {
+    totlen += strlen("\"dateComFin\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"dateComFin\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_BIGINT;
+    int64_t arg3 = htonll(DateFin);
+    args[mult] = (char *)&arg3;
+    lens[mult] = sizeof(int64_t);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(LieuCommunication != NULL)
+  {
+    totlen += strlen("\"\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\".\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)LieuCommunication;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(TypeCommunication != NULL)
+  {
+    totlen += strlen("\"typeCom\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"typeCom\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)TypeCommunication;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+
+  if(!mult)
+  {
+    totlen += 5;
+    strcat(cond, "TRUE ");
+  }
+  len = strlen(__DB_PG_QUERY_GET_TYPE_VAR) + totlen + 8 +5;
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_GET_TYPE_VAR, "Communication", cond, "idProd"); 
+  
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+
+  if(PQresultStatus(res) != PGRES_TUPLES_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+  
+  *nReturns = PQntuples(res);
+  if(*nReturns >= 1)
+  {
+    *Returns = calloc(*nReturns, sizeof(COMMUNICATION *));
+    int idprod_t = PQfnumber(res, "\"idProd\"");
+    int titrecom_t = PQfnumber(res, "\"titreCom\"");
+    int titreman_t= PQfnumber(res, "\"titreManifestation\"");
+    int datecomdeb_t= PQfnumber(res, "\"dateComDeb\"");
+    int datecomfin_t = PQfnumber(res, "\"dateComFin\"");
+    int lieu_t = PQfnumber(res, "\"lieu\"");
+    int typecom_t = PQfnumber(res, "\"typeCom\"");
+    for (int i = 0; i < *nReturns; i++) {
+      (*Returns)[i] = calloc(1, sizeof(COMMUNICATION));
+      (*Returns)[i]->ID = atoi(PQgetvalue(res, i, idprod_t));
+      (*Returns)[i]->TITRECOM = calloc(PQgetlength(res, i, titrecom_t)+1, sizeof(char));
+      strcpy((*Returns)[i]->TITRECOM ,PQgetvalue(res, i, titrecom_t));
+      (*Returns)[i]->TITREMAN = calloc(PQgetlength(res, i, titreman_t)+1, sizeof(char));
+      strcpy((*Returns)[i]->TITREMAN ,PQgetvalue(res, i, titreman_t));
+      (*Returns)[i]->DATEDEB = strtoll(PQgetvalue(res, i, datecomdeb_t), NULL, 10);
+      (*Returns)[i]->DATEFIN = strtoll(PQgetvalue(res, i, datecomfin_t), NULL, 10);
+      (*Returns)[i]->LIEU = calloc(PQgetlength(res, i, lieu_t)+1, sizeof(char));
+      strcpy((*Returns)[i]->LIEU ,PQgetvalue(res, i, lieu_t));
+      (*Returns)[i]->TYPE = calloc(PQgetlength(res, i, typecom_t)+1, sizeof(char));
+      strcpy((*Returns)[i]->TYPE ,PQgetvalue(res, i, typecom_t)); 
+    }
+  }
+
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  {
+    int n;
+    int64_t* IDProds= calloc(sizeof(int64_t), *nReturns);
+    for (int i = 0; i < *nReturns; i++) 
+      IDProds[i] =  (*Returns)[i]->ID;
+    
+    int re = db_pg_get_production(
+      nReturns,
+      (PRODUCTION ***)Returns,
+      IDProds,
+      *nReturns,
+      NULL,
+      -1,
+      NULL
+    );
+    if(re != 1)
+      return re;
+  }
+  return 1;
+}
+int db_pg_get_ouvrage(
+  int* nReturns,
+  OUVRAGE*** Returns,
+  int64_t *IDProductions,
+  int nProductions,
+  const char* IntituleOuvrage,
+  const char* EditionOuvrage,
+  const char* LieuPublication,
+  const char* Volume,
+  int64_t DatePublication,
+  int NbrPages
+)
+{  
+  if(nProductions == 1)
+  {
+    int r = db_pg_chck_production(IDProductions[0], NULL);
+    if(r != 1)
+      return r;
+  }
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(7+ (nProductions < 0 ? 0 : nProductions ))
+  char cond[32 * 7 + sizeof(char) * 9 * (nProductions < 0 ? 0 : nProductions)];
+  bzero(cond, 32*7 + sizeof(char) * 9 * (nProductions < 0 ? 0 : nProductions));
+  char arg[32];
+  int mult = 0;
+  int len, totlen = 0;
+
+  if(nProductions >= 1)
+  {
+    totlen += strlen("\"idProd\"") + nProductions > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nProductions : strlen("= $NNNNNN");
+    if(nProductions == 1)
+    {
+      bzero(arg, 32 * sizeof(char));
+      snprintf(arg, 32, "\"idProd\"=$%d", mult+1);
+      strncat(cond, arg, 32);
+    
+	    types[mult] = __DB_PG_OID_BIGINT;
+	    int64_t arg1 = htonll(IDProductions[0]);
+	    args[mult] = (char *)&arg1;
+	    lens[mult] = sizeof(int64_t);
+	    form[mult] = __DB_PG_FORMAT_BINARY;
+      mult++;
+    }
+    else {
+      bzero(arg, 32 * sizeof(char));
+      snprintf(arg, 32, "\"idProd\" IN (");
+      strncat(cond, arg, 32);
+      int64_t *nums = calloc(nProductions, sizeof(int64_t));
+      for(int i  = 0 ; i < nProductions ; i++)
+      {
+        bzero(arg, 32 * sizeof(char));
+        snprintf(arg, 32, "%s$%d", i == 0 ? "": ", ", mult+1);
+        strncat(cond, arg, 32);
+    
+	      types[mult] = __DB_PG_OID_BIGINT;
+	      nums[i] = htonll((uint64_t)IDProductions[i]);
+	      args[mult] = (char *)&(nums[i]);
+	      lens[mult] = sizeof(int64_t);
+	      form[mult] = __DB_PG_FORMAT_BINARY;
+        mult++;
+      }
+      strcat(cond, ")");
+    }
+  }
+  if(IntituleOuvrage != NULL)
+  {
+    totlen += strlen("\"intituleOuv\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"intituleOuv\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)IntituleOuvrage;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(EditionOuvrage != NULL)
+  {
+    totlen += strlen("\"editionOuv\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"editionOuv\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)EditionOuvrage;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(LieuPublication != NULL)
+  {
+    totlen += strlen("\"lieuPublicationOuv\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"lieuPublicationOuv\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)LieuPublication;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(Volume != NULL)
+  {
+    totlen += strlen("\"volumeOuv\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"volumeOuv\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Volume;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(DatePublication > 1)
+  {
+    totlen += strlen("\"datePublicationOuv\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"datePublicationOuv\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_BIGINT;
+    int64_t arg2 = htonll(DatePublication);
+    args[mult] = (char *)&arg2;
+    lens[mult] = sizeof(int64_t);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(NbrPages > 1)
+  {
+    totlen += strlen("\"nbrPages\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"nbrPages\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_INT;
+    int arg3 = htonl(NbrPages);
+    args[mult] = (char *)&arg3;
+    lens[mult] = sizeof(int);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+
+  if(!mult)
+  {
+    totlen += 5;
+    strcat(cond, "TRUE ");
+  }
+  len = strlen(__DB_PG_QUERY_GET_TYPE_VAR) + totlen + 8 +5 ;
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_GET_TYPE_VAR, "Ouvrage", cond, "idProd"); 
+  
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+
+  if(PQresultStatus(res) != PGRES_TUPLES_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+  *nReturns = PQntuples(res);
+  if(*nReturns >= 1)
+  {
+    *Returns = calloc(*nReturns, sizeof(OUVRAGE *));
+	  int idprod_t = PQfnumber(res, "\"idProd\"");
+    int intituleouv_t = PQfnumber(res, "\"intituleOuv\"");
+    int editionouv_t = PQfnumber(res, "\"editionOuv\"");
+    int lieu_t = PQfnumber(res, "\"lieuPublicationOuv\"");
+    int volume_t = PQfnumber(res, "\"volumeOuv\"");
+    int datepub_t = PQfnumber(res, "\"datePublicationOuv\"");
+    int npages_t = PQfnumber(res, "\"nbrPages\"");
+    for (int i = 0; i < *nReturns; i++) {
+      (*Returns)[i] = calloc(1, sizeof(OUVRAGE));
+      (*Returns)[i]->ID = atoi(PQgetvalue(res, i, idprod_t));
+      (*Returns)[i]->INTITULE = calloc(PQgetlength(res, i, intituleouv_t)+1, sizeof(char));
+      strcpy((*Returns)[i]->INTITULE ,PQgetvalue(res, i, intituleouv_t));
+      (*Returns)[i]->EDITION = calloc(PQgetlength(res, i, editionouv_t)+1, sizeof(char));
+      strcpy((*Returns)[i]->EDITION ,PQgetvalue(res, i, editionouv_t));
+      (*Returns)[i]->LIEU = calloc(PQgetlength(res, i, lieu_t)+1, sizeof(char));
+      strcpy((*Returns)[i]->LIEU ,PQgetvalue(res, i, lieu_t));
+      (*Returns)[i]->VOLUME = calloc(PQgetlength(res, i, volume_t)+1, sizeof(char));
+      strcpy((*Returns)[i]->VOLUME ,PQgetvalue(res, i, volume_t));
+      (*Returns)[i]->DATE = strtoll(PQgetvalue(res, i, datepub_t), NULL, 10);
+      (*Returns)[i]->NPAGES = atoi(PQgetvalue(res, i, npages_t)); 
+    }
+  }
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  {
+    int n;
+    int64_t* IDProds= calloc(sizeof(int64_t), *nReturns);
+    for (int i = 0; i < *nReturns; i++) 
+      IDProds[i] =  (*Returns)[i]->ID;
+    
+    int re = db_pg_get_production(
+      nReturns,
+      (PRODUCTION ***)Returns,
+      IDProds,
+      *nReturns,
+      NULL,
+      -1,
+      NULL
+    );
+    if(re != 1)
+      return re;
+  }
+  return 1;
+}
+int db_pg_get_publication(
+  int* nReturns,
+  PUBLICATION*** Returns,
+  int64_t* IDProductions,
+  int nProductions,
+  const char* TitrePublication,
+  const char* TitreJournal,
+  const char* VolumePublication,
+  const char* NumeroPage,
+  const char* IntervalPagesPub,
+  int64_t Date,
+  const char* Type 
+)
+{  
+  if(nProductions == 1)
+  {
+    int r = db_pg_chck_production(IDProductions[0], NULL);
+    if(r != 1)
+      return r;
+  }
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(8 + (nProductions < 0 ? 0 : nProductions ))
+  char cond[32 * 8 + sizeof(char) * 9 * (nProductions < 0 ? 0 : nProductions)]; 
+  bzero(cond, 32*8 + sizeof(char) * 9 * (nProductions < 0 ? 0 : nProductions));
+  char arg[32];
+  int mult = 0;
+  int len, totlen = 0;
+
+  if(nProductions >= 1)
+  {
+    totlen += strlen("\"idProd\"") + nProductions > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nProductions : strlen("= $NNNNNN");
+    if(nProductions == 1)
+    {
+      bzero(arg, 32 * sizeof(char));
+      snprintf(arg, 32, "\"idProd\"=$%d", mult+1);
+      strncat(cond, arg, 32);
+    
+	    types[mult] = __DB_PG_OID_BIGINT;
+	    int64_t arg1 = htonll(IDProductions[0]);
+	    args[mult] = (char *)&arg1;
+	    lens[mult] = sizeof(int64_t);
+	    form[mult] = __DB_PG_FORMAT_BINARY;
+      mult++;
+    }
+    else {
+      bzero(arg, 32 * sizeof(char));
+      snprintf(arg, 32, "\"idProd\" IN (");
+      strncat(cond, arg, 32);
+      int64_t *nums = calloc(nProductions, sizeof(int64_t));
+      for(int i  = 0 ; i < nProductions ; i++)
+      {
+        bzero(arg, 32 * sizeof(char));
+        snprintf(arg, 32, "%s$%d", i == 0 ? "": ", ", mult+1);
+        strncat(cond, arg, 32);
+    
+	      types[mult] = __DB_PG_OID_BIGINT;
+	      nums[i] = htonll((uint64_t)IDProductions[i]);
+	      args[mult] = (char *)&(nums[i]);
+	      lens[mult] = sizeof(int64_t);
+	      form[mult] = __DB_PG_FORMAT_BINARY;
+        mult++;
+      }
+      strcat(cond, ")");
+    }
+  }
+  if(TitrePublication != NULL)
+  {
+    totlen += strlen("\"titrePub+\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\".\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)TitrePublication;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(TitreJournal != NULL)
+  {
+    totlen += strlen("\"titreJournal\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"titreJournal\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)TitreJournal;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(VolumePublication != NULL)
+  {
+    totlen += strlen("\"volumePub\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"volumePub\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)VolumePublication;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(NumeroPage != NULL)
+  {
+    totlen += strlen("\"numPage\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"numPage\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)NumeroPage;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(IntervalPagesPub != NULL)
+  {
+    totlen += strlen("\"intervalPagesPub\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"intervalPagesPub\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)IntervalPagesPub;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(Date > 1)
+  {
+    totlen += strlen("\"datePub\"=$NN");
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"datePub\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+    
+    types[mult] = __DB_PG_OID_BIGINT;
+    int64_t arg2 = htonll(Date);
+    args[mult] = (char *)&arg2;
+    lens[mult] = sizeof(int64_t);
+    form[mult] = __DB_PG_FORMAT_BINARY;
+    mult++;
+  }
+  if(Type != NULL)
+  {
+    totlen += strlen("\"type\"=$NN") +(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"type\"=$%d", mult ? " AND " : "", mult+1);
+    strncat(cond, arg, 32);
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Type;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+  if(!mult)
+  {
+    totlen += 5;
+    strcat(cond, "TRUE ");
+  }
+  len = strlen(__DB_PG_QUERY_GET_TYPE_VAR) + totlen + 8 + 5;
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_GET_TYPE_VAR, "Publication", cond, "idProd"); 
+  
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+
+  if(PQresultStatus(res) != PGRES_TUPLES_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+
+  *nReturns = PQntuples(res);
+  if(*nReturns >= 1)
+  {
+    *Returns = calloc(*nReturns, sizeof(PUBLICATION *));
+    int idprod_t = PQfnumber(res, "\"idProd\"");
+    int titrepub_t = PQfnumber(res, "\"titrePub\"");
+    int titrejrnl_t = PQfnumber(res, "\"titreJournal\"");
+    int volumepub_t = PQfnumber(res, "\"volumePub\"");
+    int numpage_t = PQfnumber(res, "\"numPage\"");
+    int interval_t = PQfnumber(res, "\"intervalPagesPub\"");
+    int datepub_t = PQfnumber(res, "\"datePub\"");
+    int type_t = PQfnumber(res, "\"type\"");
+    for (int i = 0; i < *nReturns; i++) {
+      (*Returns)[i] = calloc(1, sizeof(PUBLICATION));
+      (*Returns)[i]->ID = atoi(PQgetvalue(res, i, idprod_t));
+      (*Returns)[i]->TITREPUB = calloc(PQgetlength(res, i, titrepub_t)+1, sizeof(char));
+      strcpy((*Returns)[i]->TITREPUB ,PQgetvalue(res, i, titrepub_t));
+      (*Returns)[i]->TITREJRNL = calloc(PQgetlength(res, i, titrejrnl_t)+1, sizeof(char));
+      strcpy((*Returns)[i]->TITREJRNL ,PQgetvalue(res, i, titrejrnl_t));
+      (*Returns)[i]->VOLUME = calloc(PQgetlength(res, i, volumepub_t)+1, sizeof(char));
+      strcpy((*Returns)[i]->VOLUME ,PQgetvalue(res, i, volumepub_t));
+      (*Returns)[i]->NUMPAGE = calloc(PQgetlength(res, i, numpage_t)+1, sizeof(char));
+      strcpy((*Returns)[i]->NUMPAGE ,PQgetvalue(res, i, numpage_t));
+      (*Returns)[i]->INTERVALPAGES = calloc(PQgetlength(res, i, interval_t)+1, sizeof(char));
+      strcpy((*Returns)[i]->INTERVALPAGES ,PQgetvalue(res, i, interval_t));
+      (*Returns)[i]->DATE = strtoll(PQgetvalue(res, i, datepub_t), NULL, 10);
+      (*Returns)[i]->TYPE = calloc(PQgetlength(res, i, type_t)+1, sizeof(char));
+      strcpy((*Returns)[i]->TYPE ,PQgetvalue(res, i, type_t));
+    }
+  } 
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  {
+    int n;
+    int64_t* IDProds= calloc(sizeof(int64_t), *nReturns);
+    for (int i = 0; i < *nReturns; i++) 
+      IDProds[i] =  (*Returns)[i]->ID;
+    
+    int re = db_pg_get_production(
+      nReturns,
+      (PRODUCTION ***)Returns,
+      IDProds,
+      *nReturns,
+      NULL,
+      -1,
+      NULL
+    );
+    if(re != 1)
+      return re;
+  }
+  return 1;
+}
+#pragma endregion
