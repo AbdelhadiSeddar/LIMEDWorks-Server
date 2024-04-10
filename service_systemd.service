@@ -1,0 +1,13 @@
+[Unit]
+Description=LIMEDWorks API Server
+After=postgresql.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+User=root
+ExecStart=/usr/bin/LWAS
+ExitType=main
+
+[Install]
+WantedBy=multi-user.target
