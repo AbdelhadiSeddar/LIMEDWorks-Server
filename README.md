@@ -1,4 +1,103 @@
-## LIMEDWorks API Server
-
-# What is this?
+# LIMEDWorks API Server
+## Table of contents
+*  [What is this?](#What-is-this?)
+*  [Installation](#Installation)
+    *  [Prequesites](#Prequesites)
+    *  [Installation Steps](#Installation-Steps)
+    *  [Installation Locations](#Installation-Locations)
+*  [Getting Started](#Getting-Started)
+    *  [Controlling the Service](#Controlling-the-Service)
+    *  [Calling the binary](#Calling-the-binary)
+    *  [Configuring the server](#Configuring-the-server)
+*  [Authors](#Author)
+## What is this?
 This is a API server for the LIMEDWorks Website for LIMED Work.
+
+## Installation
+⚠`Warning`: This is only tested on Debian 12 x86_64 platform. no gurantee on other distros/platforms.
+⚠`Warning`: No Support for Windows
+### Prequesites 
+*  Database
+    * [PostgreSQL 16.2](https://www.postgresql.org/download)
+*  Build tools
+    *  Clang >= 14.0.6 ( Compiled with Debian 12 on x86_64 )
+*  Libraries
+    *  [libsnf >= 0.0.1-alpha (Contact @AbdelhadiSeddar)](https://github.com/AbdelhadiSeddar/SNF)
+    *  [libpq-dev](https://www.postgresql.org/download)
+### Installation Steps
+*  `Note`: Must be executed as a preveliged user ( use sudo )
+```c
+  make install
+```
+Wait for Compilation to finish and then start the server ( See [Getting Started](#Getting-Started) )
+### Installation Locations
+*  `Binary Files`:
+```path
+  /usr/bin/LWAS
+  /usr/bin/lwas
+```
+* `Temporary Files`:
+```path
+  /var/tmp/LWAS/
+```
+*  `Configuration file`: ( Server must be executed at least once for it to be generated )
+```path
+  /etc/LWAS.conf
+```
+## Getting Started
+LIMEDWorks API-Server can be Run as a Service or from the binary directly, it is recommended to call the bainary first for it to generate the default config file and then proceed however you like.
+### Controlling the Service
+*  `Note`: Must be executed as a preveliged user ( use sudo )
+*  Start the service:
+```bash
+  systemctl start LWAS
+```
+*  Stopping the service:
+```bash
+  systemctl stop LWAS
+```
+*  Restarting the service:
+```bash
+  systemctl restart LWAS
+```
+*  Checking the service:
+```bash
+  systemctl restart LWAS
+```
+### Calling the binary
+the binary was copied into a path that is usually present in the `PATH` variable 
+so it would be callable with:
+```bash
+  LWAS
+```
+or 
+```bash
+  lwas
+```
+### Configuring the server
+The configuration is written in json format.
+*  Variables
+    *  `API-Server Port`: Set's the API server's port number to connect to. `default: 3414`
+    *  `API-Server Max Queue`: Sets the maximum amount of connections that would wait to be accepted ( if it overflows, those extra connections will get ECONNREFUSED (according to [listen(2)](https://man7.org/linux/man-pages/man2/listen.2.html) this variable will passed as backlog when calling listen(2) ) `default: 1000`
+    *  `API-Server Max Allowed Threads`:(Must be >= 3) Sets the maximum amount of threads to be created ( Each thread will handle an http request ) `default: 4`
+    *  `Database URL`: `PostgresSQL` DBMS's URL `default: postgres-db`
+    *  `Database Port`:  `PostgresSQL` DBMS's URL Port `default: 5433`
+    *  `Database Name`: Database's name in the  `PostgresSQL` DBMS. `default: LIMEDWorks`
+    *  `Database Username`: `PostgresSQL` DBMS's username that has been granted permission in the `public` Schema to create, alter and insert. `default: CLIENT`
+    *  `Database Password`: `PostgresSQL` DBMS's password ( for given username ) `default: PASSWORD`
+  
+*  Default Config `/etc/LWAS.conf`
+```js 
+{
+        "API-Server Port":      3414,
+        "API-Server Max Queue": 1000,
+        "API-Server Max Allowed Threads":       4,
+        "Database URL": "postgres-db",
+        "Database Port":        5433,
+        "Database Name":        "LIMEDWorks",
+        "Database Username":    "CLIENT",
+        "Database Password":    "PASSWORD"
+}
+```
+## Author
+-  This Part of the LIMEDWorks Project ( the API-Server ) is authored/maintained by [Abdelhadi Seddar](https://github.com/AbdelhadiSeddar).
