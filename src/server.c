@@ -1,7 +1,6 @@
 #include "server.h"
-
-#define _PORT 3414
-#define _MAX_QUEUE 100
+#include "vars.h"
+#include <stdlib.h>
 
 thpool *ThreadPool;
 
@@ -12,11 +11,11 @@ socklen_t _CLIENT_LEN;
 
 void server_setup()
 {
-  // TODO:Make a json config reader for default variables.
+  vars_load();
   handler_initialize();
   printf("Connection a Postgres .. \n");
   if(db_pg_initialize() < 0)
-    exit(0);
+    exit(EXIT_FAILURE);
   
   SOCKET = socket(AF_INET, SOCK_STREAM, 0);
   bzero(&_SERVER_ADDR, sizeof(struct sockaddr_in));
@@ -26,22 +25,23 @@ void server_setup()
   if (bind(SOCKET, (struct sockaddr *)&_SERVER_ADDR, sizeof(_SERVER_ADDR)) < 0)
   {
     fprintf(stderr, "Le Port %d est deja pris\n", _PORT);
-    exit(0);
+    exit(EXIT_FAILURE);
   }
   printf("le Port %d est pris\n", _PORT);
   if (listen(SOCKET, _MAX_QUEUE))
   {
     fprintf(stderr, "Erreur Lors l'attente des Clients\n");
-    exit(0);
+    exit(EXIT_FAILURE);
   }
   printf("Attente des clients\n");
   printf("Demarrage de Server Worker.\n");
   if (snf_thpool_inis(&ThreadPool, __MAX_THREADS, server_worker, NULL) < 0)
   {
     perror("Demarrage de Thread principale a echoue, ( Verifiez si MAX_Threads est >= 3 )");
-    exit(0);
+    exit(EXIT_FAILURE);
   }
-  char ch = getchar();
+  
+  snf_thpool_join(ThreadPool);
   close(SOCKET);
 }
 
@@ -55,7 +55,7 @@ void *server_worker(void *arg)
         if (*sockclt < SOCKET)
         {
             fprintf(stderr, "Une erreur est survenu lors l'acceptation des clients.\nError (%d) %s\n", errno, strerror(errno));
-            exit(0);
+            exit(EXIT_FAILURE);
         }
         if (*sockclt > SOCKET)
         {

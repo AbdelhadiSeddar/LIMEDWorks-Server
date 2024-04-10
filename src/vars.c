@@ -1,5 +1,18 @@
 #include "vars.h"
+#include "lib/cJSON.h"
+#include <asm-generic/errno-base.h>
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
+#define CONFIG "/etc/LWAS.conf"
+
+int _PORT = 3414;
+int _MAX_QUEUE = 1000;
+int __MAX_THREADS = 4;
+
+int __BUFFER_SIZE = 4096;
 char *__HANDLED_METHODS = "";
 
 char *__DB_URL      = "postgres-db";
@@ -7,3 +20,146 @@ int   __DB_PORT     = 5433;
 char *__DB_DATABASE = "LIMEDWorks";
 char *__DB_USERNAME = "CLIENT";
 char *__DB_PASSWORD = "PASSWORD";
+
+cJSON* vars_get_JSON_var(cJSON* root, const char* name)
+{
+  cJSON *re = cJSON_GetObjectItem(root, name);
+  if(re == NULL)
+  {
+    fprintf(stderr, "Config Variable %s Undefined\n", name);
+    exit(EXIT_FAILURE);
+  }
+  return re;
+}
+
+void vars_default()
+{
+  cJSON *root = cJSON_CreateObject();
+
+  cJSON_AddItemToObject(root, "API-Server Port", cJSON_CreateNumber(_PORT));
+  cJSON_AddItemToObject(root, "API-Server Max Queue", cJSON_CreateNumber(_MAX_QUEUE));
+  cJSON_AddItemToObject(root, "API-Server Max Allowed Threads", cJSON_CreateNumber(__MAX_THREADS));
+
+  cJSON_AddItemToObject(root, "Database URL", cJSON_CreateString(__DB_URL));
+  cJSON_AddItemToObject(root, "Database Port", cJSON_CreateNumber(__DB_PORT));
+  cJSON_AddItemToObject(root, "Database Name", cJSON_CreateString(__DB_DATABASE));
+  cJSON_AddItemToObject(root, "Database Username", cJSON_CreateString(__DB_USERNAME));
+  cJSON_AddItemToObject(root, "Database Password", cJSON_CreateString(__DB_PASSWORD));
+
+  FILE *f = fopen(CONFIG, "w+");
+  if(f == NULL)
+  {
+    fprintf(stderr, "Unable to write default config\n");
+    exit(EXIT_FAILURE);
+  }
+  char *out = cJSON_Print(root);
+  fwrite(out, 1, strlen(out), f);
+
+  free(out);
+  cJSON_Delete(root);
+}
+
+void vars_load()
+{
+  FILE *f = fopen(CONFIG , "r+");
+  if(f == NULL)
+  {
+    if(errno == ENOENT)
+    {
+      vars_default();
+      fprintf(stderr, "Config was not found, A default config has been generated at "CONFIG"\n");
+    } 
+    else
+      fprintf(stderr, "Failed to Open config : "CONFIG"(Are you not root?)\n");
+
+    exit(EXIT_FAILURE);
+  }
+  fseek(f, 0, SEEK_END);
+  long len = ftell(f);
+  rewind(f);
+
+  char* cnf = calloc(len+1, sizeof(char));
+  fread(cnf, len, 1, f);
+
+  cJSON* root = cJSON_Parse(cnf);
+  free(cnf);
+  if(root == NULL)
+  {
+    fprintf(stderr, "Error while parsing Config, Check missspellings!\n");
+    exit(EXIT_FAILURE);
+  }
+  cJSON* c = vars_get_JSON_var(root, "API-Server Port");
+  if(!cJSON_IsNumber(c))
+  {
+    fprintf(stderr, "Variable \"API-Server Port\" must be an integer\n");
+    exit(EXIT_FAILURE);
+  }
+  _PORT = c->valueint;
+  c = vars_get_JSON_var(root, "API-Server Max Queue");
+  if(!cJSON_IsNumber(c))
+  {
+    fprintf(stderr, "Variable \"API-Server Max Queue\" must be an integer\n");
+    exit(EXIT_FAILURE);
+  }
+  _MAX_QUEUE = c->valueint;
+
+  c = vars_get_JSON_var(root, "API-Server Max Allowed Threads");
+  if(!cJSON_IsNumber(c))
+  {
+    fprintf(stderr, "Variable \"API-Server Max Allowed Threads\" must be an integer\n");
+    exit(EXIT_FAILURE);
+  }
+  __MAX_THREADS = c->valueint;
+  if(__MAX_THREADS <= 3)
+  {
+    fprintf(stderr, "Valiable \"API-Server Max Allowed Threads\"'s Value Must be >= 3\n");
+    exit(EXIT_FAILURE);
+  }
+  
+  c = vars_get_JSON_var(root, "Database URL");
+  if(!cJSON_IsString(c))
+  {
+    fprintf(stderr, "Variable \"Database URL\" must be a string\n");
+    exit(EXIT_FAILURE);
+  }
+  __DB_URL = calloc(strlen(c->valuestring) +1, sizeof(char));
+  strcpy(__DB_URL, c->valuestring);
+
+  c = vars_get_JSON_var(root, "Database Port");
+  if(!cJSON_IsNumber(c))
+  {
+    fprintf(stderr, "Variable \"Database Port\" must be an integer\n");
+    exit(EXIT_FAILURE);
+  }
+  __DB_PORT = c->valueint;
+
+  c= vars_get_JSON_var(root, "Database Name");
+  if(!cJSON_IsString(c))
+  {
+    fprintf(stderr, "Variable \"Database Name\" must be a string\n");
+    exit(EXIT_FAILURE);
+  }
+  __DB_DATABASE = calloc(strlen(c->valuestring) +1, sizeof(char));
+  strcpy(__DB_DATABASE, c->valuestring);
+
+  c = vars_get_JSON_var(root, "Database Username");
+  if (!cJSON_IsString(c))
+  {
+    fprintf(stderr, "Variable \"Database Username\" must be a string\n");
+    exit(EXIT_FAILURE);
+  }
+  __DB_USERNAME = calloc(strlen(c->valuestring) + 1, sizeof(char));
+  strcpy(__DB_USERNAME, c->valuestring);
+
+  c = vars_get_JSON_var(root, "Database Password");
+  if (!cJSON_IsString(c))
+  {
+    fprintf(stderr, "Variable \"Database Password\" must be a string\n");
+    exit(EXIT_FAILURE);
+  }
+  __DB_PASSWORD = calloc(strlen(c->valuestring) + 1, sizeof(char));
+  strcpy(__DB_PASSWORD, c->valuestring);
+
+  cJSON_Delete(root);
+  return;
+}

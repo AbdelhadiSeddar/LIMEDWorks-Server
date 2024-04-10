@@ -2,25 +2,30 @@
 #define VARS_H
 
 #pragma region Variables
-
-#define __MAX_THREADS 4
+extern int _PORT;
+extern int _MAX_QUEUE;
+extern int __MAX_THREADS;
 
 // TODO: Change to the real FRONT-END URL once tests are over.
-#define __FRONT_URL "abdelhadiseddar.my.to" 
+#define __FRONT_URL "abdelhadiseddar.my.to"
 #define __DEBUG_URL "api.loc"
 
-#define __BUFFER_SIZE 4096
-extern char * __HANDLED_METHODS;
+extern int   __BUFFER_SIZE;
+extern char *__HANDLED_METHODS;
 
-extern char * __DB_URL;
-extern int    __DB_PORT;
-extern char * __DB_DATABASE;
-extern char * __DB_USERNAME;
-extern char * __DB_PASSWORD;
+extern char *__DB_URL;
+extern int   __DB_PORT;
+extern char *__DB_DATABASE;
+extern char *__DB_USERNAME;
+extern char *__DB_PASSWORD;
 
 #pragma endregion
 
-
+#pragma region Variables-Related Functions
+// TODO: Later.
+extern void arg_load();
+extern void vars_load();
+#pragma endregion
 
 #pragma region Error Codes
 
@@ -34,23 +39,20 @@ extern char * __DB_PASSWORD;
 #define ERR_NO_ARGUMENTS "ERR_NO_ARGUMENTS"
 /// Error: Action Provided has Missing Obligatory Arguments. (Variables missing will be given as an array name 'args')
 #define ERR_MISSING_ARGUMENTS "ERR_MISSING_ARGUMENTS"
-/// Error: Action Provided some Invalid Arguments 
+/// Error: Action Provided some Invalid Arguments
 /// (Variables deemed invalid will be given as an array named 'args' and each element will have two variables "arg" "format")
 #define ERR_INVALID_ARGUMENTS "ERR_INVALID_ARGUMENTS"
 #pragma endregion
 
-
-
-// Used to convert 64-Bit Integers from Machine Byte Order into Network Byte Order (and vise versa) 
+// Used to convert 64-Bit Integers from Machine Byte Order into Network Byte Order (and vise versa)
 // Used in this project in ../src/db/postgres.c
 
 #if __BIG_ENDIAN__
-# define htonll(x) (x)
-# define ntohll(x) (x)
+#define htonll(x) (x)
+#define ntohll(x) (x)
 #else
-# define htonll(x) (((uint64_t)htonl((x) & 0xFFFFFFFF) << 32) | htonl((x) >> 32))
-# define ntohll(x) (((uint64_t)ntohl((x) & 0xFFFFFFFF) << 32) | ntohl((x) >> 32))
+#define htonll(x) (((uint64_t)htonl((x) & 0xFFFFFFFF) << 32) | htonl((x) >> 32))
+#define ntohll(x) (((uint64_t)ntohl((x) & 0xFFFFFFFF) << 32) | ntohl((x) >> 32))
 #endif
 
 #endif
-
