@@ -50,6 +50,14 @@ extern void handle_request(int socket, REQUEST *Rqst);
 extern cJSON *handler_generateInvalidationJSON(const char *Invalidity_Reason);
 extern cJSON *handler_generateValidationJSON();
 
+extern cJSON* handler_gen_ERR_MISSING_ARG(cJSON* root, int *status, const char* arg);
+extern cJSON* handler_gen_ERR_INVALID_ARG(cJSON* root, int *status, const char* arg, const char* expected);
+extern cJSON* handler_gen_ERR_EXISTS_ARGUMENTS(cJSON* root, int *status, const char* arg);
+extern cJSON* handler_gen_ERR_NOEXISTS_ARGUMENTS(cJSON* root, int *status, const char* arg);
+extern cJSON* handler_gen_ERR_DB_UNINITIALIZED(cJSON* root, int *status);
+extern cJSON* handler_gen_ERR_DB_CON_GET_FAIL(cJSON* root, int *status);
+extern cJSON* handler_gen_ERR_DB_UNHANDLED(cJSON* root, int *status);
+
 extern void handler_sendResponse(int socket, int status, cJSON *response);
 extern void handler_sendInvalid(int socket, int status, char *Invalidity_Reason);
 
@@ -58,4 +66,33 @@ extern char *handler_generateResponse(int status, const char *MIME, const char *
 
 extern METHOD *handler_getMethod(const char *Method);
 extern ACTION *handler_getAction(METHOD *Method, const char *Action);
+#define CheckExistance(A) ((arg = cJSON_GetObjectItemCaseSensitive(Rqst->BODY, A)) != NULL)
+
+#define CheckStringExistance(A) \
+if(!CheckExistance(A)) \
+  return handler_gen_ERR_MISSING_ARG(root, status, A); \
+if(!cJSON_IsString(arg)) \
+  return handler_gen_ERR_INVALID_ARG(root, status, A, "Must be a String");
+
+#define CheckNumberExistance(A) \
+if(!CheckExistance(A)) \
+  return handler_gen_ERR_MISSING_ARG(root, status, A); \
+if(!cJSON_IsNumber(arg)) \
+  return handler_gen_ERR_INVALID_ARG(root, status, A, "Must be a Number");
+#define CheckArrayExistance(A) \
+if(!CheckExistance(A)) \
+  return handler_gen_ERR_MISSING_ARG(root, status, A); \
+if(!cJSON_IsArray(arg)) \
+  return handler_gen_ERR_INVALID_ARG(root, status, A, "Must be an Array");
+
+#define CheckDBReturn(re) \
+  switch (re) { \
+    case -1: \
+      return handler_gen_ERR_DB_CON_GET_FAIL(root, status); \
+    case 0: \
+      return handler_gen_ERR_DB_UNHANDLED(root, status); \
+    default: \
+      break; \
+  }
+
 #endif

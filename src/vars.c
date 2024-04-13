@@ -2,15 +2,21 @@
 #include "lib/cJSON.h"
 #include <asm-generic/errno-base.h>
 #include <errno.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
+#define __USE_GNU
 #include <string.h>
+#include <strings.h>
 
 #define CONFIG "/etc/LWAS.conf"
 
 int _PORT = 3414;
 int _MAX_QUEUE = 1000;
 int __MAX_THREADS = 4;
+
+char *__FRONT_URL = "abdelhadiseddar.my.to"; 
 
 int __BUFFER_SIZE = 4096;
 char *__HANDLED_METHODS = "";
@@ -36,6 +42,7 @@ void vars_default()
 {
   cJSON *root = cJSON_CreateObject();
 
+  cJSON_AddItemToObject(root, "Frontend URL", cJSON_CreateString(__FRONT_URL));
   cJSON_AddItemToObject(root, "API-Server Port", cJSON_CreateNumber(_PORT));
   cJSON_AddItemToObject(root, "API-Server Max Queue", cJSON_CreateNumber(_MAX_QUEUE));
   cJSON_AddItemToObject(root, "API-Server Max Allowed Threads", cJSON_CreateNumber(__MAX_THREADS));
@@ -88,7 +95,15 @@ void vars_load()
     fprintf(stderr, "Error while parsing Config, Check missspellings!\n");
     exit(EXIT_FAILURE);
   }
-  cJSON* c = vars_get_JSON_var(root, "API-Server Port");
+  cJSON* c = vars_get_JSON_var(root, "Frontend URL");
+  if(!cJSON_IsString(c))
+  {
+    fprintf(stderr, "Variable \"Frontend URL\" must be an integer\n");
+    exit(EXIT_FAILURE);
+  }
+  __FRONT_URL = calloc(strlen(c->valuestring) + 1, sizeof(char));
+  strcpy(__FRONT_URL, c->valuestring);
+  c = vars_get_JSON_var(root, "API-Server Port");
   if(!cJSON_IsNumber(c))
   {
     fprintf(stderr, "Variable \"API-Server Port\" must be an integer\n");
@@ -162,4 +177,51 @@ void vars_load()
 
   cJSON_Delete(root);
   return;
+}
+
+// DD-MM-YYYY
+int64_t parse_time(const char* Date)
+{
+  time_t re = 0;
+  struct tm *T = calloc(1, sizeof(struct tm));
+  if(Date == NULL)
+    return re;
+
+  char *ptra = (char *)Date;
+  char *ptrb = strchrnul(ptra, '-');
+  if(ptra == ptrb)
+    return re;
+
+  ptrb--;
+  
+  T->tm_mday += strtol(ptra, &ptrb, 10) + 1;
+
+  if(*(ptrb + 1) == '\0')
+    return re;
+
+  ptra = ptrb +1;
+
+  ptrb = strchrnul(ptra, '-');
+  if(ptra == ptrb)
+    return re;
+
+  ptrb--;
+  
+  T->tm_mon = (int)strtol(
+      ptra, 
+      &ptrb,
+      10);
+  if(*(ptrb + 1) == '\0')
+    return re;
+
+  ptra = ptrb +1;
+
+  ptrb = strchrnul(ptra, '-');
+  if(ptra == ptrb)
+    return re;
+
+  ptrb--;
+  int y = strtol(ptra, &ptrb, 10);
+  T->tm_year += y - 1900 ; 
+  return mktime(T);
 }

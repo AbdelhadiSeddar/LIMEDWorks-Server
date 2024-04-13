@@ -15,8 +15,8 @@
 This is a API server for the LIMEDWorks Website for LIMED Work.
 
 ## Installation
-⚠`Warning`: This is only tested on Debian 12 x86_64 platform. no gurantee on other distros/platforms.
-⚠`Warning`: No Support for Windows
+⚠`Warning`: This is only tested on Debian 12 x86_64 platform. no gurantee on other distros/platforms. \
+⚠`Warning`: No Support for Windows\
 ### Prequesites 
 *  Database
     * [PostgreSQL 16.2](https://www.postgresql.org/download)
@@ -104,6 +104,7 @@ or
 ### Configuring the server
 The configuration is written in json format.
 *  Variables
+    *  `Frontend URL`: Set's the front end's URL, this is due to CORS, and for security reason, making sure the api isnt used outside where it is supposed to. `default: abdelahdiseddar.my.to`
     *  `API-Server Port`: Set's the API server's port number to connect to. `default: 3414`
     *  `API-Server Max Queue`: Sets the maximum amount of connections that would wait to be accepted ( if it overflows, those extra connections will get ECONNREFUSED (according to [listen(2)](https://man7.org/linux/man-pages/man2/listen.2.html) this variable will passed as backlog when calling listen(2) ) `default: 1000`
     *  `API-Server Max Allowed Threads`:(Must be >= 3) Sets the maximum amount of threads to be created ( Each thread will handle an http request ) `default: 4`
@@ -116,6 +117,7 @@ The configuration is written in json format.
 *  Default Config `/etc/LWAS.conf`
 ```js 
 {
+        "Frontend URL":      "abdelhadiseddar.my.to",
         "API-Server Port":      3414,
         "API-Server Max Queue": 1000,
         "API-Server Max Allowed Threads":       4,

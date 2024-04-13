@@ -91,6 +91,75 @@ cJSON *handler_generateValidationJSON()
   return root;
 }
 
+cJSON* handler_gen_ERR_MISSING_ARG(cJSON *root, int *status, const char* arg)
+{
+  if(root == NULL)
+    cJSON_Delete(root);
+
+  *status = 400;
+  root = handler_generateInvalidationJSON(ERR_MISSING_ARGUMENTS);
+  cJSON_AddItemToObject(root, "arg", cJSON_CreateString(arg));
+  return root;
+}
+cJSON* handler_gen_ERR_INVALID_ARG(cJSON *root, int *status, const char* arg, const char* expected)
+{
+  if(root == NULL)
+    cJSON_Delete(root);
+
+  *status = 400;
+  root = handler_generateInvalidationJSON(ERR_INVALID_ARGUMENTS);
+  cJSON_AddItemToObject(root, "arg", cJSON_CreateString(arg));
+  cJSON_AddItemToObject(root, "expected", cJSON_CreateString(expected));
+  return root;
+}
+cJSON* handler_gen_ERR_EXISTS_ARGUMENTS(cJSON* root, int *status, const char* arg)
+{
+  if(root == NULL)
+    cJSON_Delete(root);
+
+  *status = 400;
+  root = handler_generateInvalidationJSON(ERR_EXISTS_ARGUMENTS);
+  cJSON_AddItemToObject(root, "arg", cJSON_CreateString(arg));
+  return root;
+}
+cJSON* handler_gen_ERR_NOEXISTS_ARGUMENTS(cJSON* root, int *status, const char* arg)
+{
+  if(root == NULL)
+    cJSON_Delete(root);
+
+  *status = 400;
+  root = handler_generateInvalidationJSON(ERR_NOEXISTS_ARGUMENTS);
+  cJSON_AddItemToObject(root, "arg", cJSON_CreateString(arg));
+  return root;
+}
+cJSON* handler_gen_ERR_DB_UNINITIALIZED(cJSON *root, int *status)
+{
+  if(root == NULL)
+    cJSON_Delete(root);
+
+  *status = 500;
+  root = handler_generateInvalidationJSON(ERR_DB_UNINITIALIZED);
+  return root;
+}
+cJSON* handler_gen_ERR_DB_CON_GET_FAIL(cJSON *root, int *status)
+{
+  if(root == NULL)
+    cJSON_Delete(root);
+
+  *status = 500;
+  root = handler_generateInvalidationJSON(ERR_DB_CON_GET_FAIL);
+  return root;
+}
+cJSON* handler_gen_ERR_DB_UNHANDLED(cJSON *root, int *status)
+{
+  if(root == NULL)
+    cJSON_Delete(root);
+
+  *status = 500;
+  root = handler_generateInvalidationJSON(ERR_DB_UNHANDLED);
+  return root;
+}
+
 void handler_sendInvalid(int socket, int status, char *Invalidity_Reason)
 {
     cJSON *root = handler_generateInvalidationJSON(Invalidity_Reason);
@@ -166,8 +235,10 @@ REQUEST *handler_parseHTTP(const char *Request)
     ptra++;
   }
   // To pass the \r and the \n and then  go to the start of the Body
-  ptra += 3;
+  ptra += 1;
   re->BODY = cJSON_Parse(ptra);
+  printf("JSON(%s)[%s]\n%s\n", re->METHOD,re->ACTION, cJSON_Print(re->BODY));
+
 
 end_parseHTTPRequest:;
     return re;
@@ -308,7 +379,6 @@ char *getStatusText(int Status)
 
 char *handler_generateResponse(int status, const char *MIME, const char *Response)
 {
-    // TODO: Define MAX SIZE LENGTH
     char *re = calloc(__BUFFER_SIZE, sizeof(char));
 
     snprintf(re, __BUFFER_SIZE,
@@ -390,10 +460,22 @@ void handler_initialize()
   M->NAME = "POST";
   {
     A = calloc(1, sizeof(ACTION));
-    A->NAME = "new_client";
-    A->F = POST_new_client;
-
+    A->NAME = "membre";
+    A->F = POST_membre;
     POINTER_A = A;
+    
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "equipe";
+    A->F = POST_equipe;
+    A ->NEXT = POINTER_A;
+    POINTER_A = A;
+
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "publie";
+    A->F = POST_publie;
+    A ->NEXT = POINTER_A;
+    POINTER_A = A;
+    
     M->SUB = POINTER_A;
   }
   POINTER_M ->NEXT = M;
