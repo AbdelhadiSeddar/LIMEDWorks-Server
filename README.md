@@ -62,7 +62,7 @@ LIMEDWorks API-Server can be Run as a Service or from the binary directly, it is
 ```
 *  Checking the service:
 ```bash
-  systemctl restart LWAS
+  systemctl status LWAS
 ```
 ### Calling the binary
 the binary was copied into a path that is usually present in the `PATH` variable 
