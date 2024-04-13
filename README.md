@@ -5,6 +5,7 @@
     *  [Prequesites](#Prequesites)
     *  [Installation Steps](#Installation-Steps)
     *  [Installation Locations](#Installation-Locations)
+    *  [Reverse Proxy](#Reverse-Proxy)
 *  [Getting Started](#Getting-Started)
     *  [Controlling the Service](#Controlling-the-Service)
     *  [Calling the binary](#Calling-the-binary)
@@ -43,6 +44,32 @@ Wait for Compilation to finish and then start the server ( See [Getting Started]
 *  `Configuration file`: ( Server must be executed at least once for it to be generated )
 ```path
   /etc/LWAS.conf
+```
+### Reverse Proxy
+This is how to set up the Reverse Proxy in Nginx
+*   Nginx:
+     *   `<PUBLIC URL>`: Url that you would to port forward to.
+     *   `<HOST URL>`: URL where the LIMEDWorks API Server is hosted on
+     *   `<PORT>`: Port of the LIMEDWorks API Server.
+   
+Create a new file in `/etc/nginx/sites-enabled/` called `LWAS.conf` and write the following
+```Nginx Config
+server {
+    server_name <PUBLIC URL>;
+    listen 80;
+    location / {
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header Host $host;
+        proxy_pass http://<HOST URL>:<PORT>;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection keep-alive;
+        proxy_cache_bypass $http_upgrade;
+        proxy_buffering off;
+        proxy_buffer_size   4k;
+        proxy_buffers       16 4k;
+    }
+}
 ```
 ## Getting Started
 LIMEDWorks API-Server can be Run as a Service or from the binary directly, it is recommended to call the bainary first for it to generate the default config file and then proceed however you like.
