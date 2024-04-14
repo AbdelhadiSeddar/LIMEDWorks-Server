@@ -17,8 +17,6 @@ This is a API server for the LIMEDWorks Website for LIMED Work.
 ## Installation
 ⚠`Warning`: This is only tested on Debian 12 x86_64 platform. no gurantee on other distros/platforms. \
 ⚠`Warning`: No Support for Windows
-=======
-⚠`Warning`: No Support for Windows 
 ### Prequesites 
 *  Database
     * [PostgreSQL 16.2](https://www.postgresql.org/download) (Please Connect to an empty Databse if you're first time installing).
