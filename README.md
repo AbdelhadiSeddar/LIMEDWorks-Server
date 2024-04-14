@@ -72,7 +72,7 @@ server {
 }
 ```
 ## Getting Started
-LIMEDWorks API-Server can be Run as a Service or from the binary directly, it is recommended to call the bainary first for it to generate the default config file and then proceed however you like.
+LIMEDWorks API-Server can be Run as a Service or from the binary directly, it is recommended to call the bainary in the first time execution for it to generate the default config file and then proceed however you like.
 ### Controlling the Service
 *  `Note`: Must be executed as a preveliged user ( use sudo )
 *  Start the service:
