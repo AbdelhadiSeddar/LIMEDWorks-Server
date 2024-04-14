@@ -1,5 +1,5 @@
 #include "OPTION.h"
-#include "vars.h"
+#include "../vars.h"
 #include <string.h>
 
 int is_OPTIONS(const char *M) 

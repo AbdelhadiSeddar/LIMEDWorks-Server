@@ -1,7 +1,7 @@
 #ifndef GET_H
 #define GET_H
 
-#include "server.h"
+#include "../server.h"
 
 extern cJSON *GET_server_info(int *status, REQUEST *Rqst);
 

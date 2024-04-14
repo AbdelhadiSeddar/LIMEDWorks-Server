@@ -16,6 +16,7 @@ TST_PATH := $(CURRENT_PATH)tests/
 C_FILES := $(wildcard $(SRC_PATH)*.c)
 C_DB_FILES := $(wildcard $(SRC_PATH)db/*.c)
 C_LIB_FILES := $(wildcard $(LIB_PATH)*.c)
+C_METHODS_FILES := $(wildcard $(SRC_PATH)methods/*.c)
 .SILENT:
 
 GLOBAL_BIN_PATH := /usr/bin/
@@ -25,7 +26,7 @@ GLOBAL_TMP_PATH := /var/tmp/
 all: build
 
 build: 
-	$(COMPILER) main.c $(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) -o $(OUT_PATH)$(ACRONYM) $(C_FLAGS) $(C_INCLUDE_DIR) 
+	$(COMPILER) main.c $(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_METHODS_FILES) -o $(OUT_PATH)$(ACRONYM) $(C_FLAGS) $(C_INCLUDE_DIR) 
 
 run: build
 	$(OUT_PATH)$(ACRONYM)
@@ -39,13 +40,13 @@ clean:
 
 t_%:
 	$(COMPILER) $(TST_PATH)$(patsubst t_%,%, $@).c \
-	$(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) \
+	$(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_METHODS_FILES) \
 	$(C_FLAGS) $(C_INCLUDE_DIR) \
 	-o $(TST_PATH)$@.out
 	$(TST_PATH)$@.out
 gdbt_%:
 	$(COMPILER) $(TST_PATH)$(patsubst gdbt_%,%, $@).c \
-	$(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) \
+	$(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_METHODS_FILES) \
 	$(C_FLAGS) $(C_INCLUDE_DIR) \
 	-o $(TST_PATH)$@.out
 	gdb $(TST_PATH)$@.out

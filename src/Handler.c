@@ -1,7 +1,7 @@
 #include "Handler.h"
-#include "GET.h"
-#include "OPTION.h"
-#include "POST.h"
+#include "methods/GET.h"
+#include "methods/OPTION.h"
+#include "methods/POST.h"
 #include "lib/cJSON.h"
 #include "vars.h"
 #include <stdio.h>
@@ -237,8 +237,6 @@ REQUEST *handler_parseHTTP(const char *Request)
   // To pass the \r and the \n and then  go to the start of the Body
   ptra += 1;
   re->BODY = cJSON_Parse(ptra);
-  printf("JSON(%s)[%s]\n%s\n", re->METHOD,re->ACTION, cJSON_Print(re->BODY));
-
 
 end_parseHTTPRequest:;
     return re;

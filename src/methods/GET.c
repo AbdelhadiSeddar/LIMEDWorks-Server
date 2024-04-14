@@ -1,6 +1,6 @@
 #include "GET.h"
-#include "db/postgres.h"
-#include "lib/cJSON.h"
+#include "../db/postgres.h"
+#include "../lib/cJSON.h"
 
 cJSON *GET_template(int *status, REQUEST* Rqst)
 {

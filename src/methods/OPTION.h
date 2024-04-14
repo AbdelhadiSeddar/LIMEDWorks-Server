@@ -3,9 +3,9 @@
 #include <strings.h>
 #include <string.h>
 
-#include "Handler.h"
-#include "server.h"
-#include "vars.h"
+#include "../Handler.h"
+#include "../server.h"
+#include "../vars.h"
 
 
 extern int is_OPTIONS(const char *M);

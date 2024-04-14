@@ -1,8 +1,8 @@
 #include "POST.h"
-#include "Handler.h"
-#include "db/postgres.h"
-#include "lib/cJSON.h"
-#include "vars.h"
+#include "../Handler.h"
+#include "../db/postgres.h"
+#include "../lib/cJSON.h"
+#include "../vars.h"
 #include <stdio.h>
 
 cJSON *POST_membre(int* status, REQUEST* Rqst)
@@ -186,12 +186,10 @@ cJSON *POST_publie(int* status, REQUEST* Rqst)
     return handler_gen_ERR_DB_UNINITIALIZED(root, status);
 
 
-  printf("Waypoint 1\n");
   int64_t re64 = db_pg_new_production(identifiant == NULL ? "" : identifiant, Type);
   CheckDBReturn(re64)
 
   int re;
-  printf("Waypoint 2\n");
   if(!strcmp(Type, "chapitre"))
     re = db_pg_new_chapitre(re64, intitule, edition, lieu, volume, Date1, interval1);
   else if(!strcmp(Type, "communication"))
