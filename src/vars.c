@@ -32,7 +32,7 @@ cJSON* vars_get_JSON_var(cJSON* root, const char* name)
   cJSON *re = cJSON_GetObjectItem(root, name);
   if(re == NULL)
   {
-    fprintf(stderr, "Config Variable %s Undefined\n", name);
+    fprintf(stderr, "Config Variable \"%s\" Undefined\n", name);
     exit(EXIT_FAILURE);
   }
   return re;
@@ -224,4 +224,19 @@ int64_t parse_time(const char* Date)
   int y = strtol(ptra, &ptrb, 10);
   T->tm_year += y - 1900 ; 
   return mktime(T);
+}
+char *convert_time(int64_t i) {
+  char * re = calloc(sizeof(re), 26);
+  struct tm *tm;
+  tm = localtime(&i);
+
+  strftime(re, 26, "%Y-%m-%d", tm);
+  return re;
+}
+char* ltoa(int64_t i)
+{
+  char * re = calloc(sizeof(char), 22);
+
+  snprintf(re, 21, "%ld", i);
+  return re;
 }
