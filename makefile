@@ -26,7 +26,7 @@ GLOBAL_TMP_PATH := /var/tmp/
 all: build
 
 build: 
-	if [ -f " $(OUT_PATH) " ]; then mkdir $(OUT_PATH); fi;
+	if [ ! -f " $(OUT_PATH) " ]; then mkdir $(OUT_PATH); fi;
 	$(COMPILER) main.c $(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_METHODS_FILES) -o $(OUT_PATH)$(ACRONYM) $(C_FLAGS) $(C_INCLUDE_DIR) 
 
 run: build
