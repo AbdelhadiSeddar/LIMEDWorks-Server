@@ -159,6 +159,15 @@ cJSON* handler_gen_ERR_DB_UNHANDLED(cJSON *root, int *status)
   root = handler_generateInvalidationJSON(ERR_DB_UNHANDLED);
   return root;
 }
+cJSON* handler_gen_ERR_DB_QUERY_FAIL(cJSON *root, int *status)
+{
+  if(root == NULL)
+    cJSON_Delete(root);
+
+  *status = 500;
+  root = handler_generateInvalidationJSON(ERR_DB_QUERY_FAIL);
+  return root;
+}
 
 void handler_sendInvalid(int socket, int status, char *Invalidity_Reason)
 {

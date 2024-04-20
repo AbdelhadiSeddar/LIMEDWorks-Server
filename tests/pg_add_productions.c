@@ -10,7 +10,8 @@ int main()
   db_pg_initialize();
 
   int64_t res64 = db_pg_new_production(
-    "100.10152"
+    "100.10152",
+    "ouvrage"
   );
 
   printf("Added Production(Ouvrage): %"PRIu64, res64);
@@ -29,7 +30,8 @@ int main()
   printf("\t-Resultat de 'Publie': %s\n", res ? "Success" : "Echec");
 
   res64 = db_pg_new_production(
-    "1515asasd.c"
+    "1515asasd.c",
+    "chapitre"
   );
 
   printf("Added Production(Chapitre): %"PRIu64, res64);
@@ -48,7 +50,7 @@ int main()
   res = db_pg_new_publie_membres(nMembres, (int*)Membres, res64);
   printf("\t-Resultat de 'Publie': %s\n", res ? "Success" : "Echec");
 
-  res64 = db_pg_new_production("");
+  res64 = db_pg_new_production("", "publication");
   
   printf("Added Production(Publication): %"PRIu64, res64);
 
@@ -66,7 +68,7 @@ int main()
   res = db_pg_new_publie_membres(nMembres, (int*)Membres, res64);
   printf("\t-Resultat de 'Publie': %s\n", res ? "Success" : "Echec");
 
-  res64 = db_pg_new_production("");
+  res64 = db_pg_new_production("", "communication");
   
   printf("Added Production(Communication): %"PRIu64, res64);
 

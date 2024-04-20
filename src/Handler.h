@@ -57,6 +57,7 @@ extern cJSON* handler_gen_ERR_NOEXISTS_ARGUMENTS(cJSON* root, int *status, const
 extern cJSON* handler_gen_ERR_DB_UNINITIALIZED(cJSON* root, int *status);
 extern cJSON* handler_gen_ERR_DB_CON_GET_FAIL(cJSON* root, int *status);
 extern cJSON* handler_gen_ERR_DB_UNHANDLED(cJSON* root, int *status);
+extern cJSON* handler_gen_ERR_DB_QUERY_FAIL(cJSON* root, int *status);
 
 extern void handler_sendResponse(int socket, int status, cJSON *response);
 extern void handler_sendInvalid(int socket, int status, char *Invalidity_Reason);
@@ -87,6 +88,8 @@ if(!cJSON_IsArray(arg)) \
 
 #define CheckDBReturn(re) \
   switch (re) { \
+    case -3: \
+      return handler_gen_ERR_DB_QUERY_FAIL(root, status); \
     case -1: \
       return handler_gen_ERR_DB_CON_GET_FAIL(root, status); \
     case 0: \

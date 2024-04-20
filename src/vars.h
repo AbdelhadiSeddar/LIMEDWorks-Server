@@ -30,6 +30,7 @@ extern char *__DB_PASSWORD;
 extern void arg_load();
 extern void vars_load();
 extern int64_t parse_time(const char* Date);
+extern char *convert_time(int64_t i);
 #pragma endregion
 
 #pragma region Error Codes
@@ -59,6 +60,8 @@ extern int64_t parse_time(const char* Date);
 #define ERR_DB_CON_GET_FAIL "ERR_DB_CON_GET_FAIL"
 /// Error: Unhandled Database Error.
 #define ERR_DB_UNHANDLED "ERR_DB_UNHANDLED"
+/// Error: The Query has failed for some reason, Check Logs.
+#define ERR_DB_QUERY_FAIL "ERR_DB_QUERY_FAIL"
 #pragma endregion
 
 // Used to convert 64-Bit Integers from Machine Byte Order into Network Byte Order (and vise versa)
@@ -72,4 +75,8 @@ extern int64_t parse_time(const char* Date);
 #define ntohll(x) (((uint64_t)ntohl((x) & 0xFFFFFFFF) << 32) | ntohl((x) >> 32))
 #endif
 
+extern char* ltoa(int64_t i);
+
 #endif
+
+

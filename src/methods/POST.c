@@ -86,7 +86,7 @@ cJSON *POST_publie(int* status, REQUEST* Rqst)
     if(!cJSON_IsNumber(i))
       return handler_gen_ERR_INVALID_ARG(root, status, "idMs Element", "Must be an Integer Array");
     idMs[u] = (int)cJSON_GetNumberValue(i);
-    if(db_pg_chck_membre(idMs[u], NULL, NULL, NULL, NULL, NULL))
+    if(!db_pg_chck_membre(idMs[u], NULL, NULL, NULL, NULL, NULL))
       return handler_gen_ERR_NOEXISTS_ARGUMENTS(root, status, "idMs");
     u++;
   }
@@ -199,5 +199,9 @@ cJSON *POST_publie(int* status, REQUEST* Rqst)
   else if(!strcmp(Type, "ouvrage"))
     re = db_pg_new_ouvrage(re64, intitule, edition, lieu, volume, Date1, npages);
   CheckDBReturn(re)
+
+  re = db_pg_new_publie_membres(nArray, idMs, re64);
+  CheckDBReturn(re)
+  
   return root;
 }

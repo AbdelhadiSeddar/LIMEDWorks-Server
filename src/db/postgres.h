@@ -201,6 +201,7 @@ extern int db_pg_get_membre(
   int*        nReturns,
   MEMBRE***   Return,
   int         IDMembre,
+  int         Valide,
   int         NumEqp,
   const char* Nom, 
   const char* Prenom, 
@@ -209,16 +210,20 @@ extern int db_pg_get_membre(
   const char* Mdps
 );
 extern int db_pg_get_publie(
-  int*      nReturns,
-  PUBLIE*** Returns,
-  int       IDMembre,
-  int64_t   IDProduction,
-  int64_t   DateDebut,
-  int64_t   DateFin
+  int *       nReturns,
+  PUBLIE ***  Returns,
+  int *       IDMembres,
+  int         nMembres,
+  int64_t *   IDProductions,
+  int         nProductions,
+  int64_t     DateDebut,
+  int64_t     DateFin
 );
 extern int db_pg_get_production(
   int*          nReturns,
   PRODUCTION*** Returns,
+  int           Valide,
+  int           Supprimer,
   int64_t*      IDProductions,
   int           nProductions,
   const char**  Identifiants,
@@ -283,6 +288,7 @@ extern int db_pg_get_publication(
 "INSERT INTO public.\"Membre\"\
 	(\
 	\"numEqp\", \
+  \"valide\", \
 	\"nomM\", \
 	\"prenomM\", \
 	grade, \
@@ -291,6 +297,7 @@ extern int db_pg_get_publication(
 	) \
 VALUES (\
 	-1,\
+  FALSE, \
 	$1,\
 	$2,\
 	$3,\
@@ -459,7 +466,6 @@ END;"
 "SELECT * FROM public.\"%s\" \
  where %s \
  ORDER BY \"%s\" ASC;"
-
 #pragma endregion
 
 #define __DB_PG_QUERY_DEFINE_TABLE \
@@ -481,6 +487,7 @@ CREATE TABLE IF NOT EXISTS public.\"Membre\"\
     \"nomM\" character varying(30) NOT NULL,\
     \"prenomM\" character varying(30) NOT NULL,\
     grade character varying(30) NOT NULL,\
+    valide boolean NOT NULL DEFAULT FALSE, \
     \"emailM\" character varying(70) NOT NULL,\
     \"mdpsM\" character varying(25) NOT NULL,\
     PRIMARY KEY (\"idM\", \"numEqp\"),\

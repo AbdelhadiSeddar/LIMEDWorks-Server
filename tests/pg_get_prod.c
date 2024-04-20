@@ -7,8 +7,8 @@ int main()
 {
 
   db_pg_initialize();
-
-  int64_t id = db_pg_new_production("IDE", "chapitre");
+  
+    int64_t id = db_pg_new_production("IDE", "chapitre");
 
   printf("Added Production: %"PRIx64"\n", id);
   if(id < 1)

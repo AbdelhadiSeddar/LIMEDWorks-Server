@@ -6,8 +6,7 @@ int main() {
 
   db_pg_initialize();
 
-  int res = db_pg_new_membre(
-    -1, 
+  int res = db_pg_new_membre( 
     "Seddar", 
     "Abdelhadi", 
     "Membre", 

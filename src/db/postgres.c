@@ -954,7 +954,7 @@ int db_pg_chck_equipe(
   int mult = 0;
   int len, totlen = 0;
 
-  if(NumEqp > 0)
+  if(NumEqp >= -1)
   {
     totlen += strlen("\"numEqp\"=$NN");
     bzero(arg, 32 * sizeof(char));
@@ -1832,13 +1832,13 @@ int db_pg_get_equipes(
   {
     int r = db_pg_chck_membre(chefEqp, NULL, NULL, NULL, NULL, NULL);
     if(r != 1)
-      return r;
+      return !r ? -4 : r;
   }
-  if(NumEqp >= 0)
+  if(NumEqp >= -1)
   {
     int r = db_pg_chck_equipe(NumEqp, NULL, -1, NULL, NULL);
     if(r != 1)
-      return r;
+      return !r ? -4 : r;
   }
   __DB_PG_CONN_INIS
   __DB_PG_TABLES_INIS(5)
@@ -1847,7 +1847,7 @@ int db_pg_get_equipes(
   int mult = 0;
   int len, totlen = 0;
 
-  if(NumEqp > 0)
+  if(NumEqp >= -1)
   {
     totlen += strlen("\"numEqp\"=$NN");
     bzero(arg, 32 * sizeof(char));
@@ -1975,6 +1975,7 @@ int db_pg_get_membre(
   int* nReturns,
   MEMBRE*** Returns,
   int IDMembre,
+  int Valide,
   int NumEqp,
   const char* Nom, 
   const char* Prenom, 
@@ -1987,13 +1988,13 @@ int db_pg_get_membre(
   {
     int r = db_pg_chck_membre(IDMembre, NULL, NULL, NULL, NULL, NULL);
     if(r != 1)
-      return r;
+      return !r ? -4 : r;
   }
-  if(NumEqp >= 0)
+  if(NumEqp >= -1)
   {
     int r = db_pg_chck_equipe(NumEqp, NULL, -1, NULL, NULL);
     if(r != 1)
-      return r;
+      return !r ? -4 : r;
   }
   __DB_PG_CONN_INIS
   __DB_PG_TABLES_INIS(7)
@@ -2017,19 +2018,12 @@ int db_pg_get_membre(
     mult++;
   }
 
-  if(NumEqp >= 1)
+  if(Valide > -1)
   {
-    totlen += strlen("\"numEqp\"=$NN");
+    totlen += strlen("\"valide\"=FALSE ");
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "\"numEqp\"=$%d", mult+1);
-    strncat(cond, arg, 32);
-    
-    types[mult] = __DB_PG_OID_INT;
-    int arg2 = htonl(NumEqp);
-    args[mult] = (char *)&arg2;
-    lens[mult] = sizeof(int);
-    form[mult] = __DB_PG_FORMAT_BINARY;
-    mult++;
+    snprintf(arg, 32, "%s\"valide\"=%s ", mult ? " AND " : "", !!Valide ? "TRUE" : "FALSE");
+    strncat(cond, arg, 32); 
   }
 
   if(Nom != NULL)
@@ -2098,8 +2092,8 @@ int db_pg_get_membre(
     form[mult] = __DB_PG_FORMAT_STRING;
     mult++;
   }
-  if(!mult)
-  {
+  if(!mult && strlen(cond) == 0)
+  { 
     totlen += 5;
     strcat(cond, "TRUE ");
   }
@@ -2159,23 +2153,25 @@ int db_pg_get_membre(
 int db_pg_get_publie(
   int *nReturns,
   PUBLIE ***Returns,
-  int IDMembre,
-  int64_t IDProduction,
+  int *IDMembres,
+  int nMembres,
+  int64_t *IDProductions,
+  int nProductions,
   int64_t DateDebut,
   int64_t DateFin
 )
 {  
-  if(IDProduction > -1)
+  if(nProductions == 1)
   {
-    int r = db_pg_chck_production(IDProduction, NULL);
+    int r = db_pg_chck_production(IDProductions[0], NULL);
     if(r != 1)
-      return r;
+      return !r ? -4 : r;
   }
-  if(IDMembre >= 1)
+  if(nMembres == 1)
   {
-    int r = db_pg_chck_membre(IDMembre, NULL, NULL, NULL, NULL, NULL);
+    int r = db_pg_chck_membre(IDMembres[0], NULL, NULL, NULL, NULL, NULL);
     if(r != 1)
-      return r;
+      return !r ? -4 : r;
   }
   __DB_PG_CONN_INIS
   __DB_PG_TABLES_INIS(3)
@@ -2184,36 +2180,81 @@ int db_pg_get_publie(
   int mult = 0;
   int len, totlen = 0;
 
-	if(IDProduction > 1)
+	if(nProductions >= 1)
   {
-    totlen += strlen("\"idProd\"=$NN");
-    bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"idProd\"=$%d", mult ? " AND " : "", mult+1);
-    strncat(cond, arg, 32);
+    totlen += strlen("\"idProd\"") + nProductions > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nProductions : strlen("= $NNNNNN");
+    if(nProductions == 1)
+    {
+      bzero(arg, 32 * sizeof(char));
+      snprintf(arg, 32, "\"idProd\"=$%d", mult+1);
+      strncat(cond, arg, 32);
     
-	  types[mult] = __DB_PG_OID_BIGINT;
-	  int64_t arg1 = htonll(IDProduction);
-	  args[mult] = (char *)&arg1;
-	  lens[mult] = sizeof(int64_t);
-	  form[mult] = __DB_PG_FORMAT_BINARY;
-    mult++;
+	    types[mult] = __DB_PG_OID_BIGINT;
+	    int64_t arg1 = htonll(IDProductions[0]);
+	    args[mult] = (char *)&arg1;
+	    lens[mult] = sizeof(int64_t);
+	    form[mult] = __DB_PG_FORMAT_BINARY;
+      mult++;
+    }
+    else {
+      bzero(arg, 32 * sizeof(char));
+      snprintf(arg, 32, "\"idProd\" IN (");
+      strncat(cond, arg, 32);
+      int64_t *nums = calloc(nProductions, sizeof(int64_t));
+      for(int i  = 0 ; i < nProductions ; i++)
+      {
+        bzero(arg, 32 * sizeof(char));
+        snprintf(arg, 32, "%s$%d", i == 0 ? "": ", ", mult+1);
+        strncat(cond, arg, 32);
+    
+	      types[mult] = __DB_PG_OID_BIGINT;
+	      nums[i] = htonll((uint64_t)IDProductions[i]);
+	      args[mult] = (char *)&(nums[i]);
+	      lens[mult] = sizeof(int64_t);
+	      form[mult] = __DB_PG_FORMAT_BINARY;
+        mult++;
+      }
+      strcat(cond, ")");
+    }
   }
-
-  if(IDMembre > 1)
+  if(nMembres >= 1)
   {
-    totlen += strlen("\"idM\"=$NN");
-    bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"idM\"=$%d", mult ? " AND " : "", mult+1);
-    strncat(cond, arg, 32);
+    totlen += strlen("\"idM\"") + nMembres > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nMembres : strlen("= $NNNNNN");
+    if(nMembres == 1)
+    {
+      bzero(arg, 32 * sizeof(char));
+      snprintf(arg, 32, "\"idM\"=$%d", mult+1);
+      strncat(cond, arg, 32);
     
-    types[mult] = __DB_PG_OID_INT;
-    int arg2 = htonl(IDMembre);
-    args[mult] = (char *)&arg2;
-    lens[mult] = sizeof(int);
-    form[mult] = __DB_PG_FORMAT_BINARY;
-    mult++;
+	    types[mult] = __DB_PG_OID_INT;
+	    int arg1 = htonl(IDMembres[0]);
+	    args[mult] = (char *)&arg1;
+	    lens[mult] = sizeof(int);
+	    form[mult] = __DB_PG_FORMAT_BINARY;
+      mult++;
+    }
+    else {
+      bzero(arg, 32 * sizeof(char));
+      snprintf(arg, 32, "\"idM\" IN (");
+      strncat(cond, arg, 32);
+      int64_t *nums = calloc(nMembres, sizeof(int64_t));
+      for(int i  = 0 ; i < nMembres ; i++)
+      {
+        bzero(arg, 32 * sizeof(char));
+        snprintf(arg, 32, "%s$%d", i == 0 ? "": ", ", mult+1);
+        strncat(cond, arg, 32);
+    
+	      types[mult] = __DB_PG_OID_BIGINT;
+	      nums[i] = htonl(IDMembres[i]);
+	      args[mult] = (char *)&(nums[i]);
+	      lens[mult] = sizeof(int64_t);
+	      form[mult] = __DB_PG_FORMAT_BINARY;
+        mult++;
+      }
+      strcat(cond, ")");
+    }
   }
-  if(DateDebut != 1)
+  if(DateDebut != -1)
   {
     totlen += strlen("\"date\"=$NN") + DateFin > -1 ? strlen("(> AND date <= $NN)") : 0;
     bzero(arg, 64 * sizeof(char));
@@ -2259,7 +2300,7 @@ int db_pg_get_publie(
     strcat(cond, "TRUE ");
   }
 
-  len = strlen(__DB_PG_QUERY_GET_TYPE_VAR) + totlen + 8 +5;
+  len = strlen(__DB_PG_QUERY_GET_TYPE_VAR) + totlen + 8 +20;
   char *Query = calloc(len, sizeof(char));
   snprintf(Query, len, __DB_PG_QUERY_GET_TYPE_VAR, "Publie", cond, "idProd"); 
   
@@ -2305,6 +2346,8 @@ int db_pg_get_publie(
 int db_pg_get_production( 
   int *nReturns,
   PRODUCTION ***Returns,
+  int Valide,
+  int Supprimer,
   int64_t *IDProductions,
   int nProductions,
   const char** Identifiants,
@@ -2359,11 +2402,11 @@ int db_pg_get_production(
   }
   if(nIdentifiants >= 1)
   {
-    totlen += strlen("\"identifiant\"") + nIdentifiants > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nIdentifiants: strlen("= $NNNNNN");
+    totlen += strlen("\"identifiant\"") + nIdentifiants > 1 ? strlen(" AND IN ()")+ sizeof(char) * 9 * nIdentifiants: strlen(" AND = $NNNNNN");
     if(nIdentifiants == 1)
     {
       bzero(arg, 32 * sizeof(char));
-      snprintf(arg, 32, "\"identifiant\"=$%d", mult+1);
+      snprintf(arg, 32, "%s\"identifiant\"=$%d",  mult ? " AND " : "", mult+1);
       strncat(cond, arg, 32);
     
 	    types[mult] = __DB_PG_OID_TEXT;
@@ -2374,7 +2417,7 @@ int db_pg_get_production(
     }
     else {
       bzero(arg, 32 * sizeof(char));
-      snprintf(arg, 32, "\"identifiant\" IN (");
+      snprintf(arg, 32, "%s\"identifiant\" IN (",  mult ? " AND " : "");
       strncat(cond, arg, 32);
       int64_t *nums = calloc(nIdentifiants, sizeof(int64_t));
       for(int i  = 0 ; i < nIdentifiants ; i++)
@@ -2390,6 +2433,20 @@ int db_pg_get_production(
         mult++;
       }
     }
+  }
+  if(Valide > -1)
+  {
+    totlen += strlen("\"valide\"=FALSE ")+(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"valide\"=%s", mult ? " AND " : "", !!Valide ? "TRUE" : "FALSE");
+    strncat(cond, arg, 32); 
+  }
+  if(Supprimer > -1)
+  {
+    totlen += strlen("\"supprime\"=FALSE ")+(mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"supprime\"=%s", mult ? " AND " : "",!!Supprimer ? "TRUE" : "FALSE");
+    strncat(cond, arg, 32); 
   }
   if(TypeProduction != NULL)
   {
@@ -2444,7 +2501,7 @@ int db_pg_get_production(
     int valide_t = PQfnumber(res, "\"valide\"");
     int supp_t = PQfnumber(res, "\"supprime\"");
     int typeprod_t = PQfnumber(res, "\"typeprod\"");
-    if(*nReturns < 0)
+    if(*nReturns <= 0)
     {
       *nReturns = re;
       *Returns = calloc(*nReturns, sizeof(PRODUCTION *));
@@ -2467,6 +2524,8 @@ int db_pg_get_production(
         (*Returns)[i]->SUPPRIMER = !strcmp(PQgetvalue(res, i, supp_t), "FALSE");
         (*Returns)[i]->IDENTIFIANT = calloc(PQgetlength(res, i, ident_t) + 1, sizeof(char));
         strcpy((*Returns)[i]->IDENTIFIANT, PQgetvalue(res, i, ident_t));
+        (*Returns)[i]->TYPEPROD = calloc(strlen(Type) +1, sizeof(char));
+	      strcpy((*Returns)[i]->TYPEPROD , Type);
       }
     }
     else
@@ -2533,7 +2592,7 @@ int db_pg_get_chapitre(
   {
     int r = db_pg_chck_production(IDProductions[0], NULL);
     if(r != 1)
-      return r;
+      return !r ? -4 : r;
   }
   __DB_PG_CONN_INIS
   __DB_PG_TABLES_INIS(8 + (nProductions < 0 ? 0 : nProductions ))
@@ -2753,6 +2812,8 @@ int db_pg_get_chapitre(
     int re = db_pg_get_production(
       nReturns,
       (PRODUCTION ***)Returns,
+      -1,
+      -1,
       IDProds,
       *nReturns,
       NULL,
@@ -2782,7 +2843,7 @@ int db_pg_get_communication(
   {
     int r = db_pg_chck_production(IDProductions[0], NULL);
     if(r != 1)
-      return r;
+      return !r ? -4 : r;
   }
   __DB_PG_CONN_INIS
   __DB_PG_TABLES_INIS(7+ (nProductions < 0 ? 0 : nProductions ))
@@ -2977,6 +3038,8 @@ int db_pg_get_communication(
     int re = db_pg_get_production(
       nReturns,
       (PRODUCTION ***)Returns,
+      -1,
+      -1,
       IDProds,
       *nReturns,
       NULL,
@@ -3005,7 +3068,7 @@ int db_pg_get_ouvrage(
   {
     int r = db_pg_chck_production(IDProductions[0], NULL);
     if(r != 1)
-      return r;
+      return !r ? -4 : r;
   }
   __DB_PG_CONN_INIS
   __DB_PG_TABLES_INIS(7+ (nProductions < 0 ? 0 : nProductions ))
@@ -3198,6 +3261,8 @@ int db_pg_get_ouvrage(
     int re = db_pg_get_production(
       nReturns,
       (PRODUCTION ***)Returns,
+      -1,
+      -1,
       IDProds,
       *nReturns,
       NULL,
@@ -3227,7 +3292,7 @@ int db_pg_get_publication(
   {
     int r = db_pg_chck_production(IDProductions[0], NULL);
     if(r != 1)
-      return r;
+      return !r ? -4 : r;
   }
   __DB_PG_CONN_INIS
   __DB_PG_TABLES_INIS(8 + (nProductions < 0 ? 0 : nProductions ))
@@ -3436,6 +3501,8 @@ int db_pg_get_publication(
     int re = db_pg_get_production(
       nReturns,
       (PRODUCTION ***)Returns,
+      -1,
+      -1,
       IDProds,
       *nReturns,
       NULL,
