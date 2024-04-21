@@ -71,7 +71,7 @@
     
     for(int i  = 0 ; i < pg_ntables ; i++)
     {
-      tbl[0] = calloc((lens[0]=strlen(pg_tables[i])), sizeof(char));
+      tbl[0] = calloc((lens[0]=strlen(pg_tables[i])) +1, sizeof(char));
       strcpy(tbl[0], pg_tables[i]);
       res = PQexecParams(con,
                          __DB_PG_QUERY_CHECK_TABLE,
@@ -823,6 +823,7 @@ int db_pg_chck_membre(
   char arg[32];
   int mult = 0;
   int len, totlen = 0;
+  int arg1;
   if(IDMembre >= 1)
   {
     totlen += strlen("\"idM\"=$NN");
@@ -831,7 +832,7 @@ int db_pg_chck_membre(
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_INT;
-    int arg1 = htonl(IDMembre);
+    arg1 = htonl(IDMembre);
     args[mult] = (char *)&arg1;
     lens[mult] = sizeof(int);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -954,6 +955,8 @@ int db_pg_chck_equipe(
   int mult = 0;
   int len, totlen = 0;
 
+  int arg1, arg2;
+
   if(NumEqp >= -1)
   {
     totlen += strlen("\"numEqp\"=$NN");
@@ -962,7 +965,7 @@ int db_pg_chck_equipe(
     strncat(cond, arg, 32);
     
 	  types[mult] = __DB_PG_OID_INT;
-	  int arg1 = htonl(NumEqp);
+	  arg1 = htonl(NumEqp);
 	  args[mult] = (char *)&arg1;
 	  lens[mult] = sizeof(int);
 	  form[mult] = __DB_PG_FORMAT_BINARY;
@@ -989,7 +992,7 @@ int db_pg_chck_equipe(
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_INT;
-    int arg2 = htonl(chefEqp);
+    arg2 = htonl(chefEqp);
     args[mult] = (char *)&arg2;
     lens[mult] = sizeof(int);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -1063,6 +1066,7 @@ int db_pg_chck_production(
   int mult = 0;
   int len, totlen = 0;
   
+  int64_t arg1;
   if(IDProduction > 1)
   {
     totlen += strlen("\"idProd\"=$NN");
@@ -1071,7 +1075,7 @@ int db_pg_chck_production(
     strncat(cond, arg, 32);
     
 	  types[mult] = __DB_PG_OID_BIGINT;
-	  int64_t arg1 = htonll(IDProduction);
+	  arg1 = htonll(IDProduction);
 	  args[mult] = (char *)&arg1;
 	  lens[mult] = sizeof(int64_t);
 	  form[mult] = __DB_PG_FORMAT_BINARY;
@@ -1091,7 +1095,7 @@ int db_pg_chck_production(
     mult++;
   }
   
-  len = strlen(__DB_PG_QUERY_CHECK_TYPE_VAR) + totlen + 2;
+  len = strlen(__DB_PG_QUERY_CHECK_TYPE_VAR) + totlen + 20;
   char *Query = calloc(len, sizeof(char));
   snprintf(Query, len, __DB_PG_QUERY_CHECK_TYPE_VAR, "Production", cond); 
   
@@ -1143,6 +1147,7 @@ int db_pg_chck_chapitre(
   int mult = 0;
   int len, totlen = 0;
 
+  int64_t arg1, arg2;
   if(IDProduction > 1)
   {
     totlen += strlen("\"idProd\"=$NN");
@@ -1151,7 +1156,7 @@ int db_pg_chck_chapitre(
     strncat(cond, arg, 32);
     
 	  types[mult] = __DB_PG_OID_BIGINT;
-	  int64_t arg1 = htonll(IDProduction);
+	  arg1 = htonll(IDProduction);
 	  args[mult] = (char *)&arg1;
 	  lens[mult] = sizeof(int64_t);
 	  form[mult] = __DB_PG_FORMAT_BINARY;
@@ -1217,7 +1222,7 @@ int db_pg_chck_chapitre(
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_BIGINT;
-    int64_t arg2 = htonll(DatePublication);
+    arg2 = htonll(DatePublication);
     args[mult] = (char *)&arg2;
     lens[mult] = sizeof(int64_t);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -1289,6 +1294,7 @@ int db_pg_chck_communication(
   int mult = 0;
   int len, totlen = 0;
 
+  int64_t arg1, arg2, arg3, arg4;
   if(IDProduction > 1)
   {
     totlen += strlen("\"idProd\"=$NN");
@@ -1297,7 +1303,7 @@ int db_pg_chck_communication(
     strncat(cond, arg, 32);
     
 	  types[mult] = __DB_PG_OID_BIGINT;
-	  int64_t arg1 = htonll(IDProduction);
+	  arg1 = htonll(IDProduction);
 	  args[mult] = (char *)&arg1;
 	  lens[mult] = sizeof(int64_t);
 	  form[mult] = __DB_PG_FORMAT_BINARY;
@@ -1337,7 +1343,7 @@ int db_pg_chck_communication(
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_INT;
-    int64_t arg2 = htonll(DateDebut);
+    arg2 = htonll(DateDebut);
     args[mult] = (char *)&arg2;
     lens[mult] = sizeof(int64_t);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -1351,7 +1357,7 @@ int db_pg_chck_communication(
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_BIGINT;
-    int64_t arg3 = htonll(DateFin);
+    arg3 = htonll(DateFin);
     args[mult] = (char *)&arg3;
     lens[mult] = sizeof(int64_t);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -1435,6 +1441,7 @@ int db_pg_chck_ouvrage(
   int mult = 0;
   int len, totlen = 0;
 
+  int64_t arg1, arg2, arg3;
 	if(IDProduction > 1)
   {
     totlen += strlen("\"idProd\"=$NN");
@@ -1443,7 +1450,7 @@ int db_pg_chck_ouvrage(
     strncat(cond, arg, 32);
     
 	  types[mult] = __DB_PG_OID_BIGINT;
-	  int64_t arg1 = htonll(IDProduction);
+	  arg1 = htonll(IDProduction);
 	  args[mult] = (char *)&arg1;
 	  lens[mult] = sizeof(int64_t);
 	  form[mult] = __DB_PG_FORMAT_BINARY;
@@ -1509,7 +1516,7 @@ int db_pg_chck_ouvrage(
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_BIGINT;
-    int64_t arg2 = htonll(DatePublication);
+    arg2 = htonll(DatePublication);
     args[mult] = (char *)&arg2;
     lens[mult] = sizeof(int64_t);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -1523,7 +1530,7 @@ int db_pg_chck_ouvrage(
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_INT;
-    int arg3 = htonl(NbrPages);
+    arg3 = htonl(NbrPages);
     args[mult] = (char *)&arg3;
     lens[mult] = sizeof(int);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -1582,6 +1589,7 @@ int db_pg_chck_publication(
   int mult = 0;
   int len, totlen = 0;
 
+  int64_t arg1, arg2;
 	if(IDProduction > 1)
   {
     totlen += strlen("\"idProd\"=$NN");
@@ -1590,7 +1598,7 @@ int db_pg_chck_publication(
     strncat(cond, arg, 32);
     
 	  types[mult] = __DB_PG_OID_BIGINT;
-	  int64_t arg1 = htonll(IDProduction);
+	  arg1 = htonll(IDProduction);
 	  args[mult] = (char *)&arg1;
 	  lens[mult] = sizeof(int64_t);
 	  form[mult] = __DB_PG_FORMAT_BINARY;
@@ -1598,7 +1606,7 @@ int db_pg_chck_publication(
   }
   if(TitrePublication != NULL)
   {
-    totlen += strlen("\"titrePub+\"=$NN") +(mult ? 5 : 0);
+    totlen += strlen("\"titrePub\"=$NN") +(mult ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
     snprintf(arg, 32, "%s\".\"=$%d", mult ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
@@ -1669,7 +1677,7 @@ int db_pg_chck_publication(
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_BIGINT;
-    int64_t arg2 = htonll(Date);
+    arg2 = htonll(Date);
     args[mult] = (char *)&arg2;
     lens[mult] = sizeof(int64_t);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -1742,6 +1750,8 @@ int db_pg_chck_publie(
   int mult = 0;
   int len, totlen = 0;
 
+  int64_t arg1, arg3;
+  int arg2;
 	if(IDProduction > 1)
   {
     totlen += strlen("\"idProd\"=$NN");
@@ -1750,7 +1760,7 @@ int db_pg_chck_publie(
     strncat(cond, arg, 32);
     
 	  types[mult] = __DB_PG_OID_BIGINT;
-	  int64_t arg1 = htonll(IDProduction);
+	  arg1 = htonll(IDProduction);
 	  args[mult] = (char *)&arg1;
 	  lens[mult] = sizeof(int64_t);
 	  form[mult] = __DB_PG_FORMAT_BINARY;
@@ -1765,7 +1775,7 @@ int db_pg_chck_publie(
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_INT;
-    int arg2 = htonl(IDMembre);
+    arg2 = htonl(IDMembre);
     args[mult] = (char *)&arg2;
     lens[mult] = sizeof(int);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -1779,7 +1789,7 @@ int db_pg_chck_publie(
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_BIGINT;
-    int64_t arg3 = htonll(Date);
+    arg3 = htonll(Date);
     args[mult] = (char *)&arg3;
     lens[mult] = sizeof(int64_t);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -1847,6 +1857,7 @@ int db_pg_get_equipes(
   int mult = 0;
   int len, totlen = 0;
 
+  int arg1, arg2;
   if(NumEqp >= -1)
   {
     totlen += strlen("\"numEqp\"=$NN");
@@ -1855,7 +1866,7 @@ int db_pg_get_equipes(
     strncat(cond, arg, 32);
     
 	  types[mult] = __DB_PG_OID_INT;
-	  int arg1 = htonl(NumEqp);
+	  arg1 = htonl(NumEqp);
 	  args[mult] = (char *)&arg1;
 	  lens[mult] = sizeof(int);
 	  form[mult] = __DB_PG_FORMAT_BINARY;
@@ -1882,7 +1893,7 @@ int db_pg_get_equipes(
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_INT;
-    int arg2 = htonl(chefEqp);
+    arg2 = htonl(chefEqp);
     args[mult] = (char *)&arg2;
     lens[mult] = sizeof(int);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -2003,6 +2014,8 @@ int db_pg_get_membre(
   char arg[32];
   int mult = 0;
   int len, totlen = 0;
+
+  int arg1;
   if(IDMembre >= 1)
   {
     totlen += strlen("\"idM\"=$NN");
@@ -2011,7 +2024,7 @@ int db_pg_get_membre(
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_INT;
-    int arg1 = htonl(IDMembre);
+    arg1 = htonl(IDMembre);
     args[mult] = (char *)&arg1;
     lens[mult] = sizeof(int);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -2174,12 +2187,14 @@ int db_pg_get_publie(
       return !r ? -4 : r;
   }
   __DB_PG_CONN_INIS
-  __DB_PG_TABLES_INIS(3)
+  __DB_PG_TABLES_INIS(3 + (nMembres < 0 ? 0 : nMembres) + (nProductions < 0 ? 0 : nProductions ))
   char cond[64 * 3]; bzero(cond, 64*3);
   char arg[64];
   int mult = 0;
   int len, totlen = 0;
 
+  int64_t arg1, *nums1;
+  int arg2, *nums2;
 	if(nProductions >= 1)
   {
     totlen += strlen("\"idProd\"") + nProductions > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nProductions : strlen("= $NNNNNN");
@@ -2190,7 +2205,7 @@ int db_pg_get_publie(
       strncat(cond, arg, 32);
     
 	    types[mult] = __DB_PG_OID_BIGINT;
-	    int64_t arg1 = htonll(IDProductions[0]);
+	    arg1 = htonll(IDProductions[0]);
 	    args[mult] = (char *)&arg1;
 	    lens[mult] = sizeof(int64_t);
 	    form[mult] = __DB_PG_FORMAT_BINARY;
@@ -2200,7 +2215,7 @@ int db_pg_get_publie(
       bzero(arg, 32 * sizeof(char));
       snprintf(arg, 32, "\"idProd\" IN (");
       strncat(cond, arg, 32);
-      int64_t *nums = calloc(nProductions, sizeof(int64_t));
+      nums1 = calloc(nProductions, sizeof(int64_t));
       for(int i  = 0 ; i < nProductions ; i++)
       {
         bzero(arg, 32 * sizeof(char));
@@ -2208,8 +2223,8 @@ int db_pg_get_publie(
         strncat(cond, arg, 32);
     
 	      types[mult] = __DB_PG_OID_BIGINT;
-	      nums[i] = htonll((uint64_t)IDProductions[i]);
-	      args[mult] = (char *)&(nums[i]);
+	      nums1[i] = htonll(IDProductions[i]);
+	      args[mult] = (char *)&(nums1[i]);
 	      lens[mult] = sizeof(int64_t);
 	      form[mult] = __DB_PG_FORMAT_BINARY;
         mult++;
@@ -2223,33 +2238,20 @@ int db_pg_get_publie(
     if(nMembres == 1)
     {
       bzero(arg, 32 * sizeof(char));
-      snprintf(arg, 32, "\"idM\"=$%d", mult+1);
+      snprintf(arg, 32, "\"idM\"=%d", IDMembres[0]);
       strncat(cond, arg, 32);
-    
-	    types[mult] = __DB_PG_OID_INT;
-	    int arg1 = htonl(IDMembres[0]);
-	    args[mult] = (char *)&arg1;
-	    lens[mult] = sizeof(int);
-	    form[mult] = __DB_PG_FORMAT_BINARY;
-      mult++;
     }
     else {
       bzero(arg, 32 * sizeof(char));
       snprintf(arg, 32, "\"idM\" IN (");
       strncat(cond, arg, 32);
-      int64_t *nums = calloc(nMembres, sizeof(int64_t));
+      nums2 = calloc(nMembres, sizeof(int));
       for(int i  = 0 ; i < nMembres ; i++)
       {
         bzero(arg, 32 * sizeof(char));
-        snprintf(arg, 32, "%s$%d", i == 0 ? "": ", ", mult+1);
+        snprintf(arg, 32, "%s%d", i == 0 ? "": ", ", IDMembres[i]);
         strncat(cond, arg, 32);
     
-	      types[mult] = __DB_PG_OID_BIGINT;
-	      nums[i] = htonl(IDMembres[i]);
-	      args[mult] = (char *)&(nums[i]);
-	      lens[mult] = sizeof(int64_t);
-	      form[mult] = __DB_PG_FORMAT_BINARY;
-        mult++;
       }
       strcat(cond, ")");
     }
@@ -2294,7 +2296,7 @@ int db_pg_get_publie(
     }
   }
 
-  if(!mult)
+  if(!mult && strlen(cond) == 0)
   {
     totlen += 5;
     strcat(cond, "TRUE ");
@@ -2328,7 +2330,7 @@ int db_pg_get_publie(
   *nReturns = PQntuples(res);
   if(*nReturns >= 1)
   {
-    *Returns = calloc(*nReturns, sizeof(PUBLIE *));
+    (*Returns) = calloc(*nReturns, sizeof(PUBLIE *));
 	  int idm_t = PQfnumber(res, "\"idM\"");
     int idProd_t= PQfnumber(res, "\"idProd\"");
     int date_t = PQfnumber(res, "date");
@@ -2357,12 +2359,12 @@ int db_pg_get_production(
 {  
   __DB_PG_CONN_INIS
   __DB_PG_TABLES_INIS(2 + (nIdentifiants < 0 ? 0 : nIdentifiants) + (nProductions < 0 ? 0 : nProductions ))
-  char cond[32 * 2 + sizeof(char) * 9 * (nProductions < 0 ? 0 : nProductions )+ sizeof(char) * 9 * (nIdentifiants < 0 ? 0 : nIdentifiants)];
-  bzero(cond, 32*2 + sizeof(char) * 9 * (nProductions < 0 ? 0 : nProductions ) + sizeof(char) * 9 * (nIdentifiants < 0 ? 0 : nIdentifiants));
-  char arg[32];
+  char cond[128 * 2 + sizeof(char) * 9 * (nProductions < 0 ? 0 : nProductions )+ sizeof(char) * 9 * (nIdentifiants < 0 ? 0 : nIdentifiants)];
+  bzero(cond, 128*2 + sizeof(char) * 9 * (nProductions < 0 ? 0 : nProductions ) + sizeof(char) * 9 * (nIdentifiants < 0 ? 0 : nIdentifiants));
+  char arg[128];
   int mult = 0, rep=0;
   int len, totlen = 0;
-  
+  int64_t arg1, *nums; 
   if(nProductions >= 1)
   {
     totlen += strlen("\"idProd\"") + nProductions > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nProductions : strlen("= $NNNNNN");
@@ -2373,17 +2375,17 @@ int db_pg_get_production(
       strncat(cond, arg, 32);
     
 	    types[mult] = __DB_PG_OID_BIGINT;
-	    int64_t arg1 = htonll(IDProductions[0]);
+	    arg1 = htonll(IDProductions[0]);
 	    args[mult] = (char *)&arg1;
 	    lens[mult] = sizeof(int64_t);
 	    form[mult] = __DB_PG_FORMAT_BINARY;
       mult++;
     }
     else {
-      bzero(arg, 32 * sizeof(char));
-      snprintf(arg, 32, "\"idProd\" IN (");
-      strncat(cond, arg, 32);
-      int64_t *nums = calloc(nProductions, sizeof(int64_t));
+      bzero(arg, 128 * sizeof(char));
+      snprintf(arg, 128, "\"idProd\" IN (");
+      strncat(cond, arg, 128);
+      nums = calloc(nProductions, sizeof(int64_t));
       for(int i  = 0 ; i < nProductions ; i++)
       {
         bzero(arg, 32 * sizeof(char));
@@ -2463,7 +2465,7 @@ int db_pg_get_production(
   }
 
 
-  if(!mult)
+  if(!mult && strlen(cond) == 0)
   {
     totlen += 5;
     strcat(cond, "TRUE ");
@@ -2602,6 +2604,7 @@ int db_pg_get_chapitre(
   int mult = 0;
   int len, totlen = 0;
 
+  int64_t arg1, *nums, arg3, arg4;
 	if(nProductions >= 1)
   {
     totlen += strlen("\"idProd\"") + nProductions > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nProductions : strlen("= $NNNNNN");
@@ -2612,7 +2615,7 @@ int db_pg_get_chapitre(
       strncat(cond, arg, 32);
     
 	    types[mult] = __DB_PG_OID_BIGINT;
-	    int64_t arg1 = htonll(IDProductions[0]);
+	    arg1 = htonll(IDProductions[0]);
 	    args[mult] = (char *)&arg1;
 	    lens[mult] = sizeof(int64_t);
 	    form[mult] = __DB_PG_FORMAT_BINARY;
@@ -2622,7 +2625,7 @@ int db_pg_get_chapitre(
       bzero(arg, 32 * sizeof(char));
       snprintf(arg, 32, "\"idProd\" IN (");
       strncat(cond, arg, 32);
-      int64_t *nums = calloc(nProductions, sizeof(int64_t));
+      nums = calloc(nProductions, sizeof(int64_t));
       for(int i  = 0 ; i < nProductions ; i++)
       {
         bzero(arg, 32 * sizeof(char));
@@ -2715,7 +2718,7 @@ int db_pg_get_chapitre(
     strncat(cond, arg, 128);
     
     types[mult] = __DB_PG_OID_BIGINT;
-    int64_t arg3 = htonll(DatePublicationDeb);
+    arg3 = htonll(DatePublicationDeb);
     args[mult] = (char *)&arg3;
     lens[mult] = sizeof(int64_t);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -2723,7 +2726,7 @@ int db_pg_get_chapitre(
     if(DatePublicationFin != -1)
     {
       types[mult] = __DB_PG_OID_BIGINT;
-      int64_t arg4 = htonll(DatePublicationFin);
+      arg4 = htonll(DatePublicationFin);
       args[mult] = (char *)&arg4;
       lens[mult] = sizeof(int64_t);
       form[mult] = __DB_PG_FORMAT_BINARY;
@@ -2853,6 +2856,8 @@ int db_pg_get_communication(
   int mult = 0;
   int len, totlen = 0;
 
+
+  int64_t arg1, *nums, arg2, arg3;
   if(nProductions >= 1)
   {
     totlen += strlen("\"idProd\"") + nProductions > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nProductions : strlen("= $NNNNNN");
@@ -2863,7 +2868,7 @@ int db_pg_get_communication(
       strncat(cond, arg, 32);
     
 	    types[mult] = __DB_PG_OID_BIGINT;
-	    int64_t arg1 = htonll(IDProductions[0]);
+	    arg1 = htonll(IDProductions[0]);
 	    args[mult] = (char *)&arg1;
 	    lens[mult] = sizeof(int64_t);
 	    form[mult] = __DB_PG_FORMAT_BINARY;
@@ -2873,7 +2878,7 @@ int db_pg_get_communication(
       bzero(arg, 32 * sizeof(char));
       snprintf(arg, 32, "\"idProd\" IN (");
       strncat(cond, arg, 32);
-      int64_t *nums = calloc(nProductions, sizeof(int64_t));
+      nums = calloc(nProductions, sizeof(int64_t));
       for(int i  = 0 ; i < nProductions ; i++)
       {
         bzero(arg, 32 * sizeof(char));
@@ -2924,7 +2929,7 @@ int db_pg_get_communication(
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_INT;
-    int64_t arg2 = htonll(DateDebut);
+    arg2 = htonll(DateDebut);
     args[mult] = (char *)&arg2;
     lens[mult] = sizeof(int64_t);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -2938,7 +2943,7 @@ int db_pg_get_communication(
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_BIGINT;
-    int64_t arg3 = htonll(DateFin);
+    arg3 = htonll(DateFin);
     args[mult] = (char *)&arg3;
     lens[mult] = sizeof(int64_t);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -3078,6 +3083,8 @@ int db_pg_get_ouvrage(
   int mult = 0;
   int len, totlen = 0;
 
+  int64_t arg1, *nums, arg2;
+  int arg3;
   if(nProductions >= 1)
   {
     totlen += strlen("\"idProd\"") + nProductions > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nProductions : strlen("= $NNNNNN");
@@ -3088,7 +3095,7 @@ int db_pg_get_ouvrage(
       strncat(cond, arg, 32);
     
 	    types[mult] = __DB_PG_OID_BIGINT;
-	    int64_t arg1 = htonll(IDProductions[0]);
+	    arg1 = htonll(IDProductions[0]);
 	    args[mult] = (char *)&arg1;
 	    lens[mult] = sizeof(int64_t);
 	    form[mult] = __DB_PG_FORMAT_BINARY;
@@ -3175,7 +3182,7 @@ int db_pg_get_ouvrage(
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_BIGINT;
-    int64_t arg2 = htonll(DatePublication);
+    arg2 = htonll(DatePublication);
     args[mult] = (char *)&arg2;
     lens[mult] = sizeof(int64_t);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -3189,7 +3196,7 @@ int db_pg_get_ouvrage(
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_INT;
-    int arg3 = htonl(NbrPages);
+    arg3 = htonl(NbrPages);
     args[mult] = (char *)&arg3;
     lens[mult] = sizeof(int);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -3302,6 +3309,7 @@ int db_pg_get_publication(
   int mult = 0;
   int len, totlen = 0;
 
+  int64_t arg1, arg2, *nums;
   if(nProductions >= 1)
   {
     totlen += strlen("\"idProd\"") + nProductions > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nProductions : strlen("= $NNNNNN");
@@ -3312,7 +3320,7 @@ int db_pg_get_publication(
       strncat(cond, arg, 32);
     
 	    types[mult] = __DB_PG_OID_BIGINT;
-	    int64_t arg1 = htonll(IDProductions[0]);
+	    arg1 = htonll(IDProductions[0]);
 	    args[mult] = (char *)&arg1;
 	    lens[mult] = sizeof(int64_t);
 	    form[mult] = __DB_PG_FORMAT_BINARY;
@@ -3322,7 +3330,7 @@ int db_pg_get_publication(
       bzero(arg, 32 * sizeof(char));
       snprintf(arg, 32, "\"idProd\" IN (");
       strncat(cond, arg, 32);
-      int64_t *nums = calloc(nProductions, sizeof(int64_t));
+      nums = calloc(nProductions, sizeof(int64_t));
       for(int i  = 0 ; i < nProductions ; i++)
       {
         bzero(arg, 32 * sizeof(char));
@@ -3412,7 +3420,7 @@ int db_pg_get_publication(
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_BIGINT;
-    int64_t arg2 = htonll(Date);
+    arg2 = htonll(Date);
     args[mult] = (char *)&arg2;
     lens[mult] = sizeof(int64_t);
     form[mult] = __DB_PG_FORMAT_BINARY;

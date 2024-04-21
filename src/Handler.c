@@ -2,6 +2,7 @@
 #include "methods/GET.h"
 #include "methods/OPTION.h"
 #include "methods/POST.h"
+#include "methods/FETCH.h"
 #include "lib/cJSON.h"
 #include "vars.h"
 #include <stdio.h>
@@ -210,7 +211,7 @@ REQUEST *handler_parseHTTP(const char *Request)
   }
   ptra = strchrnul(ptrb, URL_SPLITTER);
   len = (int)(ptra - ptrb);
-  re->ACTION = calloc(len, sizeof(char));
+  re->ACTION = calloc(len +1, sizeof(char));
   strncpy(re->ACTION, ptrb, len);
 
   // Getting Headers and save them in a cJSON.
@@ -228,13 +229,13 @@ REQUEST *handler_parseHTTP(const char *Request)
       break;
     }
     len = (int)(ptra - ptrb);
-    char *Title = calloc(len, sizeof(char));
+    char *Title = calloc(len +1, sizeof(char));
     strncpy(Title, ptrb, len);
 
     ptrb = ptra +2;
     ptra = strchrnul(ptrb, '\r');
     len = (int)(ptra - ptrb);
-    char *Value = calloc(len, sizeof(char));
+    char *Value = calloc(len +1, sizeof(char));
     strncpy(Value, ptrb, len);
 
     cJSON_AddStringToObject(re->HEADERS, Title, Value);
@@ -480,6 +481,37 @@ void handler_initialize()
     A = calloc(1, sizeof(ACTION));
     A->NAME = "publie";
     A->F = POST_publie;
+    A ->NEXT = POINTER_A;
+    POINTER_A = A;
+    
+    M->SUB = POINTER_A;
+  }
+  POINTER_M ->NEXT = M;
+  POINTER_M = M;
+
+  M = calloc(1, sizeof(METHOD));
+  M->NAME = "FETCH";
+  {
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "login";
+    A->F = FETCH_login;
+    POINTER_A = A;
+    
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "equipe";
+    A->F = FETCH_equipe;
+    A ->NEXT = POINTER_A;
+    POINTER_A = A;
+
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "membre";
+    A->F = FETCH_membre;
+    A ->NEXT = POINTER_A;
+    POINTER_A = A;
+
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "publie";
+    A->F = FETCH_publie;
     A ->NEXT = POINTER_A;
     POINTER_A = A;
     

@@ -44,7 +44,7 @@ extern char *convert_time(int64_t i);
 
 /// Error: Actions Has provided no argument when it was needed to.
 #define ERR_NO_ARGUMENTS "ERR_NO_ARGUMENTS"
-/// Error: Action Provided has Missing Obligatory Arguments. (Variables missing will be given as an array name 'args')
+/// Error: Action Provided has Missing Obligatory Arguments. 
 #define ERR_MISSING_ARGUMENTS "ERR_MISSING_ARGUMENTS"
 /// Error: Action Provided some Invalid Arguments
 /// (Variables deemed invalid will be given as an array named 'args' and each element will have two variables "arg" "format")

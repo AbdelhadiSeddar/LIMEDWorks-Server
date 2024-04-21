@@ -86,6 +86,28 @@ if(!CheckExistance(A)) \
 if(!cJSON_IsArray(arg)) \
   return handler_gen_ERR_INVALID_ARG(root, status, A, "Must be an Array");
 
+#define $$CheckExistance(A) do { \
+  if(!CheckExistance(A)) \
+    break;
+
+#define $$CheckStringExistance(A) $$CheckExistance(A) \
+  if(!cJSON_IsString(arg)) \
+    break;
+
+#define $$CheckNumberExistance(A) $$CheckExistance(A) \
+  if(!cJSON_IsNumber(arg)) \
+    break;
+
+#define $$CheckArrayExistance(A) $$CheckExistance(A) \
+  if(!cJSON_IsArray(arg)) \
+    break;
+
+#define $$CheckBooleanExistance(A) $$CheckExistance(A) \
+  if(!cJSON_IsBool(arg)) \
+    break;
+
+#define $$End } while (0);
+
 #define CheckDBReturn(re) \
   switch (re) { \
     case -3: \

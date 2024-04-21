@@ -1,0 +1,727 @@
+#include "FETCH.h"
+#include "../db/postgres.h"
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+cJSON *FETCH_login(int *status, REQUEST *Rqst)
+{
+  cJSON *root = handler_generateValidationJSON();
+  cJSON *arg;
+  char *expected;
+
+  CheckStringExistance("email")
+  char *email = cJSON_GetStringValue(arg);
+
+  CheckStringExistance("mdps")
+  char *mdps = cJSON_GetStringValue(arg);
+
+  //TODO: Handle Conenction:
+
+  int re = db_pg_chck_membre(-1, NULL, NULL, NULL, email, mdps);
+  CheckDBReturn(re)
+  cJSON_AddItemToObject(root, "login", re ? cJSON_CreateTrue() : cJSON_CreateFalse() );
+  return root;
+}
+
+cJSON *FETCH_equipe(int *status, REQUEST *Rqst)
+{
+  cJSON *root = handler_generateValidationJSON();
+  cJSON *arg;
+  char *expected;
+
+  int numEqp = -2 , ChefEqp = -1;
+  char* intitule = NULL, *acronym = NULL, *domaine = NULL;
+
+  if(Rqst ->BODY != NULL) {
+    $$CheckNumberExistance("numEqp")
+      numEqp = cJSON_GetNumberValue(arg);
+    $$End
+    $$CheckNumberExistance("chefEqp")
+      ChefEqp = cJSON_GetNumberValue(arg);
+    $$End
+    $$CheckStringExistance("intituleEqp")
+      intitule = cJSON_GetStringValue(arg);
+    $$End
+    $$CheckStringExistance("acronyme")
+      acronym = cJSON_GetStringValue(arg);
+    $$End
+    $$CheckStringExistance("domaine")
+      domaine = cJSON_GetStringValue(arg);
+    $$End
+  }
+  int nEQPS;
+  EQUIPE **EQPS;
+
+  int re = db_pg_get_equipes(&nEQPS, &EQPS, numEqp, intitule, ChefEqp, acronym, domaine);
+  CheckDBReturn(re)
+
+  cJSON * arr = cJSON_CreateArray();
+    for (int i = 0; i < nEQPS; i++) {
+      if(re == -4 )
+        break;
+    cJSON* obj = cJSON_CreateObject();
+
+    cJSON_AddItemToObject(obj, "numEqp", cJSON_CreateNumber(EQPS[i]->ID));
+    cJSON_AddItemToObject(obj, "intituleEqp", cJSON_CreateString(EQPS[i]->INTITULE));
+    cJSON_AddItemToObject(obj, "chefEqp", cJSON_CreateNumber(EQPS[i]->IDCHEF));
+    cJSON_AddItemToObject(obj, "acronyme", cJSON_CreateString(EQPS[i]->ACRONYM));
+    cJSON_AddItemToObject(obj, "domaine", cJSON_CreateString(EQPS[i]->DOMAINE));
+
+    cJSON_AddItemToArray(arr, obj);
+    }
+
+  cJSON_AddItemToObject(root, "equipes", arr);
+
+  return root;
+}
+
+cJSON* FETCH_membre(int *status, REQUEST *Rqst)
+{
+  cJSON* root = handler_generateValidationJSON();
+  cJSON* arg;
+  char* expected;
+
+  int id = -1, numEqp = -1 , valide = -1;
+  char *nomM = NULL, *prenomM = NULL, *grade= NULL, *emailM = NULL;
+
+  if(Rqst-> BODY)
+  {
+    $$CheckNumberExistance("idM")
+      id = cJSON_GetNumberValue(arg);
+    $$End
+    $$CheckNumberExistance("numEqp")
+      numEqp = cJSON_GetNumberValue(arg);
+    $$End
+    $$CheckBooleanExistance("valide")
+        valide = cJSON_IsTrue(arg);
+    $$End
+    $$CheckStringExistance("nomM");
+      nomM = cJSON_GetStringValue(arg);
+    $$End
+    $$CheckStringExistance("prenomM")
+      prenomM = cJSON_GetStringValue(arg);
+    $$End
+    $$CheckStringExistance("grade")
+      grade = cJSON_GetStringValue(arg);
+    $$End
+    $$CheckStringExistance("emailM")
+      emailM = cJSON_GetStringValue(arg);
+    $$End
+  }
+
+  int n;
+  MEMBRE **list;
+  int re = db_pg_get_membre(&n, &list, id, valide, numEqp, nomM, prenomM, grade, emailM, NULL);
+  CheckDBReturn(re)
+
+  cJSON* arr = cJSON_CreateArray();
+  for(int i = 0 ; i < n ; i++)
+  {
+    if(re == -4)
+      break;
+
+    cJSON* obj = cJSON_CreateObject();
+
+    cJSON_AddItemToObject(obj, "idPers", cJSON_CreateNumber(list[i]->ID));
+  cJSON_AddItemToObject(obj, "numEqp", cJSON_CreateNumber(list[i]->IDEq));
+    cJSON_AddItemToObject(obj, "nomM", cJSON_CreateString(list[i]->NOM));
+    cJSON_AddItemToObject(obj, "prenomM", cJSON_CreateString(list[i]->PRENOM));
+    cJSON_AddItemToObject(obj, "grade", cJSON_CreateString(list[i]->GRADE));
+    cJSON_AddItemToObject(obj, "emailM", cJSON_CreateString(list[i]->EMAIL));
+
+    cJSON_AddItemToArray(arr, obj);
+  }
+  cJSON_AddItemToObject(root, "membres", arr);
+
+  return root;
+}
+
+cJSON *FETCH_publie(int *status, REQUEST *Rqst)
+{
+  cJSON* root = handler_generateValidationJSON();
+  cJSON* arg;
+  char* expected;
+
+  PUBLIE ** f_publie = NULL; int nf_publie = 0;
+  int ** f_publie_users = NULL; 
+  PRODUCTION **f_prod = NULL; int nf_prod = 0;
+    
+  int valide = -1, supprimer = -1, nProds = 0, nidMs = 0, nIdents = 0;
+  int64_t* idProds = NULL;
+  int *idMs = NULL;
+  char **ident = NULL, *typep = NULL;
+  
+  int64_t DateA = -1, DateB = -1;
+  char *intitule = NULL, *edition = NULL, *lieu = NULL, *volume = NULL, *interval1 = NULL;
+  char *interval2 = NULL, *numPage = NULL, *identifiant = NULL;
+  char *titre1 = NULL, *titre2 = NULL, *type = NULL;
+  int64_t Date1 = -1, Date2 = -1;
+  int npages = 0;
+
+  if(Rqst->BODY)
+  {
+    $$CheckBooleanExistance("valide")
+      valide = cJSON_IsTrue(arg);
+    $$End
+    $$CheckBooleanExistance("supprimer")
+      supprimer = cJSON_IsTrue(arg);
+    $$End
+    $$CheckArrayExistance("idProds")
+    {
+      cJSON *i;
+      int u = 0;
+      idProds = calloc(cJSON_GetArraySize(arg), sizeof(int64_t));
+      cJSON_ArrayForEach(i, arg) 
+      {
+        if(!cJSON_IsString(i))
+          continue;
+        idProds[u] = strtoll(cJSON_GetStringValue(i), NULL, 10);
+        u++;
+      }
+      nProds = u;
+    }  
+    $$End
+    $$CheckArrayExistance("idMs")
+    {
+      cJSON *i;
+      int u = 0;
+      idMs = calloc(cJSON_GetArraySize(arg), sizeof(int));
+      cJSON_ArrayForEach(i, arg) 
+      {
+        if(!cJSON_IsNumber(i))
+          continue;
+        idMs[u] = cJSON_GetNumberValue(i);
+        u++;
+      }
+      nidMs = u;
+    }  
+    $$End
+    $$CheckArrayExistance("idents")
+    {
+      cJSON *i;
+      int u = 0;
+      ident = calloc(cJSON_GetArraySize(arg), sizeof(char *));
+      cJSON_ArrayForEach(i, arg) 
+      {
+        if(!cJSON_IsString(i))
+          continue;
+        ident[u] = cJSON_GetStringValue(i);
+        u++;
+      }
+      nIdents = u;
+    }  
+    $$End
+    $$CheckStringExistance("DateA")
+    {
+      DateA = parse_time(cJSON_GetStringValue(arg));
+      $$CheckStringExistance("DateB")
+        DateB = parse_time(cJSON_GetStringValue(arg));
+        if(DateB > DateA){
+          return handler_gen_ERR_INVALID_ARG(root, status, "DateB", "DateB mustbe < DateA");
+        }    
+      $$End
+    }
+    $$End
+    $$CheckStringExistance("typeProd")
+      typep = cJSON_GetStringValue(arg);
+      if(!strcmp(typep, "chapitre"))
+      {
+        $$CheckStringExistance("intituleChap")
+        intitule = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("editionChap")
+        edition = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("lieuPublicationChap")
+        lieu = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("volumeChap")
+        volume = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("datePublicationChap")
+        Date1 = parse_time(cJSON_GetStringValue(arg));
+        $$End
+        $$CheckStringExistance("intervalPagesChap")
+        interval1 = cJSON_GetStringValue(arg);
+        $$End
+      }
+      else if(!strcmp(typep, "communication"))
+      {
+        $$CheckStringExistance("titreCom")
+        titre1 = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("titreManifestation")
+        titre2 = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("dateComDeb")
+        Date1 = parse_time(cJSON_GetStringValue(arg));
+        $$End
+        $$CheckStringExistance("dateComFin")
+        Date2 = parse_time(cJSON_GetStringValue(arg));
+        $$End
+        $$CheckStringExistance("lieu")
+        lieu = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("typeCom")
+        typep = cJSON_GetStringValue(arg);
+        $$End
+      }
+      else if(!strcmp(typep, "publication"))
+      {
+        $$CheckStringExistance("titrePub")
+        titre1 = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("titreJournal")
+        titre2 = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("volumePub")
+        volume = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("intervalPagesPub")
+        interval1 = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("numPage")
+        numPage = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("datePub")
+        Date1 = parse_time(cJSON_GetStringValue(arg));
+        $$End
+        $$CheckStringExistance("typePub")
+        typep = cJSON_GetStringValue(arg);
+        $$End
+      }
+      else if(!strcmp(typep, "ouvrage"))
+      {
+        $$CheckStringExistance("intituleOuv")
+        intitule = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("editionOuv")
+        edition = cJSON_GetStringValue(arg);
+        $$End 
+        $$CheckStringExistance("lieuOuv") 
+        lieu = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("volumeOuv")
+        volume = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("datePublicationOuv")
+        Date1 = strtoll(cJSON_GetStringValue(arg), NULL, 10);
+        $$End
+        $$CheckNumberExistance("nbrPages")
+        npages = cJSON_GetNumberValue(arg);
+        $$End
+      }
+      else
+      {
+        return handler_gen_ERR_INVALID_ARG
+        (
+          root,
+          status,
+          "typep",
+          "Type Production Must be either {chapitre, communication, publication, ouvrage} or not Mentioned to begin with."
+        );
+      }
+    $$End 
+  }
+
+  int n = 0, re; 
+  PUBLIE **lpublie;
+  int nlpublie;
+  
+  re = db_pg_get_publie(
+    &n, 
+    &lpublie, 
+    idMs, 
+    nidMs, 
+    idProds, 
+    nProds, 
+    DateA, 
+    DateB
+  );
+  nlpublie = n;
+  CheckDBReturn(re)
+  re = 0;
+  int64_t *publie_prods;
+  int npublie;
+
+  if(nProds >= 1)
+  {
+    if(n >= 1)
+    {
+      publie_prods = calloc(sizeof(int), n);
+      for (int i = 0; i < nProds; i++) {
+        for (int u = 0; u < n; u ++) {
+          if(idProds[i] == lpublie[u]->IDProduction)
+          {
+            publie_prods[re] = idProds[i];
+            re++;
+            break;
+          }
+        }
+      }
+      npublie = re;
+    }
+    else
+    {
+      publie_prods = idProds;
+      npublie = n;
+    }
+  }
+  else if(n >= 1) {
+    publie_prods = calloc(sizeof(int64_t), n);
+    for (int i = 0; i < n; i++) {
+      int found_duplicate = 0;
+      for( int j = 0 ; j < re ; j++){
+        if(publie_prods[j] == lpublie[i]->IDProduction)
+        {
+          found_duplicate = 1;
+          break;
+        }
+      }
+      if(found_duplicate)
+        continue;
+      publie_prods[re] = lpublie[i]->IDProduction;
+      re++;
+    }
+    npublie = re;
+  }
+  if(!nlpublie)
+    goto gen_arr;
+
+  if(idMs != NULL)
+  {
+    re = db_pg_get_publie(
+      &nlpublie, 
+      &lpublie, 
+      NULL, 
+      -1, 
+      publie_prods, 
+      npublie, 
+      -1,
+      -1
+    );
+    CheckDBReturn(re)
+  }
+
+  PRODUCTION ** lprods = NULL;
+  int nlprods = 0;
+  n = 0;
+  re = db_pg_get_production(
+    &n, 
+    &lprods, 
+    valide, 
+    supprimer, 
+    publie_prods, 
+    npublie, 
+    (const char **) ident, 
+    nIdents, 
+    typep
+  );
+  CheckDBReturn(re)
+  nlprods = n;
+  if(lprods == NULL) 
+    goto gen_arr;
+  n = 0;
+  PRODUCTION **ltype = NULL;
+  int nltype = 0;
+  if(typep != NULL)
+  {
+    if(!strcmp(typep, "chapitre"))
+      re = db_pg_get_chapitre(
+        &n, 
+        (CHAPITRE ***)&ltype, 
+        publie_prods, 
+        npublie, 
+        intitule, 
+        edition, 
+        lieu, 
+        volume, 
+        Date1, 
+        Date2, 
+        interval1
+      );
+    else if(!strcmp(typep, "communication"))
+      re = db_pg_get_communication(
+        &n, 
+        (COMMUNICATION ***)&ltype, 
+        publie_prods, 
+        npublie, 
+        titre1, 
+        titre2, 
+        Date1, 
+        Date2, 
+        lieu, 
+        type
+      ); 
+    else if(!strcmp(typep, "publication"))
+      re = db_pg_get_publication(
+        &n, 
+        (PUBLICATION ***)&ltype, 
+        publie_prods, 
+        npublie, 
+        titre1, 
+        titre2, 
+        volume, 
+        numPage, 
+        interval1, 
+        Date1, 
+        type
+      );
+    else if(!strcmp(typep, "ouvrage"))
+      re = db_pg_get_ouvrage(
+        &n, 
+        (OUVRAGE ***)&ltype, 
+        publie_prods, 
+        npublie, 
+        intitule, 
+        edition, 
+        lieu, 
+        volume, 
+        Date1, 
+        npages
+      );
+    CheckDBReturn(re)
+      nltype = n;
+  }
+  else
+  {
+    n = 0;
+    CHAPITRE **ltype_chap = NULL;
+    int nltype_chap;
+    re = db_pg_get_chapitre(
+        &n, 
+        &ltype_chap, 
+        publie_prods, 
+        npublie, 
+        intitule, 
+        edition, 
+        lieu, 
+        volume, 
+        Date1, 
+        Date2, 
+        interval1
+      );
+    CheckDBReturn(re)
+    nltype += (nltype_chap = n);
+
+    n= 0;
+    COMMUNICATION **ltype_com = NULL;
+    int nltype_com = 0;
+    re = db_pg_get_communication(
+        &n, 
+        &ltype_com, 
+        publie_prods, 
+        npublie, 
+        titre1, 
+        titre2, 
+        Date1, 
+        Date2, 
+        lieu, 
+        type
+      );
+    CheckDBReturn(re)
+    nltype += (nltype_com = n);
+    
+    n =0;
+    PUBLICATION **ltype_pub = NULL;
+    int nltype_pub = 0;
+    re = db_pg_get_publication(
+        &n, 
+        &ltype_pub, 
+        publie_prods, 
+        npublie, 
+        titre1, 
+        titre2, 
+        volume, 
+        numPage, 
+        interval1, 
+        Date1, 
+        type
+      );
+    CheckDBReturn(re)
+    nltype += (nltype_pub = n);
+
+    n=0;
+    OUVRAGE **ltype_ouv = NULL;
+    int nltype_ouv = 0;
+    re = db_pg_get_ouvrage(
+        &n, 
+        (OUVRAGE ***)&ltype_ouv, 
+        publie_prods, 
+        npublie, 
+        intitule, 
+        edition, 
+        lieu, 
+        volume, 
+        Date1, 
+        npages
+      );
+    CheckDBReturn(re)
+    nltype += (nltype_ouv = n);
+
+    ltype = calloc(sizeof(PRODUCTION *), nltype);
+    n = 0;
+    for(int i = 0; i < nltype_chap; i++) {
+      ltype[n] = (PRODUCTION *)ltype_chap[i];
+      n++;
+    }
+    for (int i = 0 ; i < nltype_com; i++) {
+      ltype[n] = (PRODUCTION *)ltype_com[i];
+      n++; 
+    }
+    for (int i = 0; i < nltype_pub; i++) {
+      ltype[n] = (PRODUCTION *)ltype_pub[i];
+      n++;
+    }
+    for(int i = 0; i < nltype_ouv; i++) {
+      ltype[n] = (PRODUCTION *)ltype_ouv[i];
+      n++;
+    }
+  }
+  
+  if(
+    (typep != NULL && ltype == NULL ) 
+    || publie_prods == NULL 
+    ||( (valide >= 0 || supprimer >= 0 || nIdents >= 1) && lprods == NULL)
+  )
+    goto gen_arr;
+
+  if(ltype == NULL)
+  {
+    nf_prod = nlprods;
+    f_prod = lprods;
+  }
+  else
+  {
+    nf_prod = 0;
+    f_prod = calloc(sizeof(PRODUCTION *), nlprods);
+
+    for (int i = 0; i < nlprods; i++) {
+      for (int u = 0; u < n; u++) {
+        if(lprods[i]->ID == ltype[u]->ID)
+        {
+          f_prod[nf_prod] = ltype[u];
+          nf_prod++;
+          break;
+        }
+      }
+    }
+  }
+
+  if( nf_prod >= 1)
+  {
+    f_publie = calloc(sizeof(PUBLIE *), nf_prod);
+    f_publie_users = calloc(sizeof(int*), nf_prod);
+    nf_publie = 0;
+    
+    for (int i = 0; i < nf_prod; i++) {
+      for (int u = 0; u < nlpublie; u++) {
+        if(f_prod [i]->ID == lpublie[u]->IDProduction)
+        {
+          int found_duplicate = 0;
+          for( int j = 0 ; j < nf_publie ; j++){
+            if(f_publie[j] ->IDProduction == lpublie[u]->IDProduction)
+            {
+              found_duplicate = 1;
+              break;
+            }
+          }
+          if(found_duplicate)
+            continue;
+          f_publie[nf_publie] = lpublie[u];
+          int occ = 0;
+          for(int j = 0; j < nlpublie ; j ++) {
+            if(f_prod[i]->ID == lpublie[j]->IDProduction)
+              occ++;
+          }
+          occ++;
+          f_publie_users[nf_publie] = calloc(sizeof(int), occ);
+          int y = 0;
+          for(int j = 0; j < nlpublie ; j ++) {
+            if(f_prod[i]->ID == lpublie[j]->IDProduction ) {
+              f_publie_users[nf_publie][y] = lpublie[j]->IDMembre;
+              y++;
+            }
+            if(y == (occ -1)) {
+              f_publie_users[nf_publie][y] = -1;
+              break;
+            }
+          }
+          nf_publie++;
+        }
+      }
+    }
+  }
+  gen_arr:;
+
+  cJSON * publ_arr = cJSON_CreateArray();
+
+  for(int i = 0 ; i < nf_prod ; i++) {
+    for(int u = 0 ; u < nf_publie ; u++) {
+      for(int j = 0; j < nltype ; j++) {
+      if(f_prod[i]->ID == f_publie[u]->IDProduction && f_prod[i]->ID == ltype[j]->ID)
+      {
+        cJSON *item = cJSON_CreateObject();
+        char * tmp = NULL;
+        tmp = ltoa(f_prod[i]->ID);
+        cJSON_AddItemToObject(item, "idProd", cJSON_CreateString(tmp));
+        cJSON *arr = cJSON_CreateArray();
+        int y = 0;
+        while(f_publie_users[u][y] != -1) {
+          cJSON_AddItemToArray(arr, cJSON_CreateNumber(f_publie_users[u][y]));
+          y++;
+        }
+        cJSON_AddItemToObject(item, "idMs", arr);
+        cJSON_AddItemToObject(item, "Date", cJSON_CreateString(convert_time(f_publie[u]->Date)));
+        cJSON_AddItemToObject(item, "valide", f_prod[i]->VALIDE ? cJSON_CreateTrue() : cJSON_CreateFalse());
+        cJSON_AddItemToObject(item, "supprimer", f_prod[i]->SUPPRIMER ? cJSON_CreateTrue() : cJSON_CreateFalse());
+        cJSON_AddItemToObject(item, "ident", cJSON_CreateString(f_prod[i]->IDENTIFIANT));
+        cJSON_AddItemToObject(item, "typeprod", cJSON_CreateString(f_prod[i]->TYPEPROD));
+        if(!strcmp(f_prod[i]->TYPEPROD, "chapitre"))
+        {
+          cJSON_AddItemToObject(item, "intituleChap", cJSON_CreateString(((CHAPITRE *)ltype[j])->INTITULE));
+          cJSON_AddItemToObject(item, "editionChap", cJSON_CreateString(((CHAPITRE *)ltype[j])->EDITION));
+          cJSON_AddItemToObject(item, "lieuChap", cJSON_CreateString(((CHAPITRE *)ltype[j])->LIEU));
+          cJSON_AddItemToObject(item, "volumeChap", cJSON_CreateString(((CHAPITRE *)ltype[j])->VOLUME));
+          cJSON_AddItemToObject(item, "dateChap", cJSON_CreateString(convert_time(((CHAPITRE *)ltype[j])->DATE)));
+          cJSON_AddItemToObject(item, "intervalPagesChap", cJSON_CreateString(((CHAPITRE *)ltype[j])->INTERVAL));
+        }
+        else if(!strcmp(f_prod[i]->TYPEPROD, "communication"))
+        {
+          cJSON_AddItemToObject(item, "titreCom", cJSON_CreateString(((COMMUNICATION *)ltype[j])->TITRECOM));
+          cJSON_AddItemToObject(item, "titreManifestation", cJSON_CreateString(((COMMUNICATION *)ltype[j])->TITREMAN));
+          cJSON_AddItemToObject(item, "dateComDeb", cJSON_CreateString(convert_time(((COMMUNICATION* )ltype[j])->DATEDEB)));
+          cJSON_AddItemToObject(item, "dateComFin", cJSON_CreateString(convert_time(((COMMUNICATION *)ltype[j])->DATEFIN)));
+          cJSON_AddItemToObject(item, "lieuCom", cJSON_CreateString(((COMMUNICATION *)ltype[j])->LIEU));
+          cJSON_AddItemToObject(item, "typeCom", cJSON_CreateString(((COMMUNICATION *)ltype[j])->TYPE));
+        }
+        else if(!strcmp(f_prod[i]->TYPEPROD, "publication"))
+        {
+          cJSON_AddItemToObject(item, "titrePub", cJSON_CreateString(((PUBLICATION *)ltype[j])->TITREPUB));
+          cJSON_AddItemToObject(item, "titreJournal", cJSON_CreateString(((PUBLICATION *)ltype[j])->TITREJRNL));
+          cJSON_AddItemToObject(item, "numPage", cJSON_CreateString(((PUBLICATION *)ltype[j])->NUMPAGE));
+          cJSON_AddItemToObject(item, "volumePub", cJSON_CreateString(((PUBLICATION *)ltype[j])->VOLUME));
+          cJSON_AddItemToObject(item, "intervalPagesPub", cJSON_CreateString(((PUBLICATION *)ltype[j])->INTERVALPAGES));
+          cJSON_AddItemToObject(item, "datePub", cJSON_CreateString((convert_time(((PUBLICATION *)ltype[j])->DATE))));
+          cJSON_AddItemToObject(item, "dateChap", cJSON_CreateString(((PUBLICATION *)ltype[j])->TYPE));
+        }
+        else if(!strcmp(f_prod[i]->TYPEPROD, "ouvrage"))
+        {
+          cJSON_AddItemToObject(item, "intituleOuv", cJSON_CreateString(((OUVRAGE *)ltype[j])->INTITULE));
+          cJSON_AddItemToObject(item, "editionOuv", cJSON_CreateString(((OUVRAGE *)ltype[j])->EDITION));
+          cJSON_AddItemToObject(item, "lieuOuv", cJSON_CreateString(((OUVRAGE *)ltype[j])->LIEU));
+          cJSON_AddItemToObject(item, "volumeOuv", cJSON_CreateString(((OUVRAGE *)ltype[j])->VOLUME));
+          cJSON_AddItemToObject(item, "dateOuv", cJSON_CreateString(convert_time(((OUVRAGE *)ltype[j])->DATE)));
+          cJSON_AddItemToObject(item, "npages", cJSON_CreateNumber(((OUVRAGE *)ltype[j])->NPAGES));
+        }
+        cJSON_AddItemToArray(publ_arr, item);
+      }
+      }
+    }
+  }
+
+  cJSON_AddItemToObject(root, "productions", publ_arr);
+
+  return root;
+}

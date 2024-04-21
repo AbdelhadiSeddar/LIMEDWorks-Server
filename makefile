@@ -26,10 +26,18 @@ GLOBAL_TMP_PATH := /var/tmp/
 all: build
 
 build: 
-	if [ ! -f " $(OUT_PATH) " ]; then mkdir $(OUT_PATH); fi;
-	$(COMPILER) main.c $(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_METHODS_FILES) -o $(OUT_PATH)$(ACRONYM) $(C_FLAGS) $(C_INCLUDE_DIR) 
+	rm -rf $(OUT_PATH)
+	mkdir $(OUT_PATH)
+	$(COMPILER) main.c $(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_METHODS_FILES)  -o $(OUT_PATH)$(ACRONYM) $(C_FLAGS) $(C_INCLUDE_DIR) 
+buildsan:
+	rm -rf $(OUT_PATH)
+	mkdir $(OUT_PATH)
+	$(COMPILER) main.c $(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_METHODS_FILES) -fsanitize=address -static-libsan -o $(OUT_PATH)$(ACRONYM) $(C_FLAGS) $(C_INCLUDE_DIR)
 
 run: build
+	$(OUT_PATH)$(ACRONYM)
+
+san: buildsan
 	$(OUT_PATH)$(ACRONYM)
 
 gdb: build
@@ -53,7 +61,7 @@ gdbt_%:
 	gdb $(TST_PATH)$@.out
 
 install:
-	echo "Note: Execute this in SUDO or ROOT, also make sure You have SNF(>= 0.0.1-alpha) Installed";	
+	echo "Note: Execute this in SUDO or ROOT, also make sure You have SNF(>= 0.0.1-alpha) and libpq Installed";	
 	echo "Building LIMEDWorks API Server"
 	make build
 	echo "Preparing binary"
