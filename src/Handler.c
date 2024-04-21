@@ -1,12 +1,16 @@
 #include "Handler.h"
+#include "auth.h"
+#include "methods/CHECK.h"
 #include "methods/GET.h"
 #include "methods/OPTION.h"
 #include "methods/POST.h"
 #include "methods/FETCH.h"
 #include "lib/cJSON.h"
 #include "vars.h"
+#include <SNF/hashtable.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/socket.h>
 
 #define URL_SPLITTER '/'
 
@@ -23,7 +27,7 @@ void *handle_clients(void *arg)
 }
 
 void handle_request(int socket, REQUEST *Rqst)
-{
+{ 
   METHOD *meth = handler_getMethod(Rqst->METHOD);
   if(meth == NULL)
   {
@@ -33,7 +37,11 @@ void handle_request(int socket, REQUEST *Rqst)
       OPTIONS_handle_preflight(socket);
     return;
   }
-  
+  if(!__AUTH_INIT)
+  {
+    handler_sendInvalid(socket, 500, ERR_AUTHTOKEN_UNINITIALIZED);
+    return;
+  } 
   if(Rqst->ACTION == NULL)
   {
     handler_sendInvalid(socket, 412, ERR_NO_ACTION);
@@ -51,6 +59,39 @@ void handle_request(int socket, REQUEST *Rqst)
     return ;
   }
   int status = 200;
+
+  if(act->auth)
+  {
+    if(Rqst->BODY == NULL)
+    {
+      handler_sendInvalid(socket, 400, ERR_AUTHTOKEN_NEEDED);
+      return;
+    }
+    cJSON *arg = cJSON_GetObjectItemCaseSensitive(Rqst->BODY, "auth");
+    if(arg == NULL)
+    {
+      handler_sendInvalid(socket, 400, ERR_AUTHTOKEN_NEEDED);
+      return;
+    }
+    if(!cJSON_IsString(arg))
+    {
+      handler_sendInvalid(socket, 400, ERR_AUTHTOKEN_INVALID);
+      return;
+    }
+    if(!auth_check_token(cJSON_GetStringValue(arg)))
+    {
+      handler_sendInvalid(socket, 401, ERR_AUTHTOKEN_INVALID);
+      return;
+    }
+
+
+    if(act->auth == 2 && !auth_check_admin(arg->string))
+    {
+      handler_sendInvalid(socket, 400, ERR_AUTHTOKEN_NO_PERMISSION);
+      return;
+    }
+  }
+
   cJSON *result = (act->F)(&status, Rqst);
   if(result == NULL)
   {
@@ -169,7 +210,60 @@ cJSON* handler_gen_ERR_DB_QUERY_FAIL(cJSON *root, int *status)
   root = handler_generateInvalidationJSON(ERR_DB_QUERY_FAIL);
   return root;
 }
+cJSON* handler_gen_ERR_AUTHTOKEN_NEEDED(cJSON *root, int *status)
+{
+  if(root == NULL)
+    cJSON_Delete(root);
 
+  *status = 403;
+  root = handler_generateInvalidationJSON(ERR_AUTHTOKEN_NEEDED);
+  return root;
+}
+cJSON* handler_gen_ERR_AUTHTOKEN_GET_FAIL(cJSON *root, int *status)
+{
+  if(root == NULL)
+    cJSON_Delete(root);
+
+  *status = 500;
+  root = handler_generateInvalidationJSON(ERR_AUTHTOKEN_GET_FAIL);
+  return root;
+}
+cJSON* handler_gen_ERR_AUTHTOKEN_INVALID(cJSON *root, int *status)
+{
+  if(root == NULL)
+    cJSON_Delete(root);
+
+  *status = 403;
+  root = handler_generateInvalidationJSON(ERR_AUTHTOKEN_INVALID);
+  return root;
+}
+cJSON* handler_gen_ERR_AUTHTOKEN_DIED(cJSON *root, int *status)
+{
+  if(root == NULL)
+    cJSON_Delete(root);
+
+  *status = 410;
+  root = handler_generateInvalidationJSON(ERR_AUTHTOKEN_DIED);
+  return root;
+}
+cJSON* handler_gen_ERR_AUTHTOKEN_UNINITIALIZED(cJSON *root, int *status)
+{
+  if(root == NULL)
+    cJSON_Delete(root);
+
+  *status = 500;
+  root = handler_generateInvalidationJSON(ERR_AUTHTOKEN_UNINITIALIZED);
+  return root;
+}
+cJSON* handler_gen_ERR_AUTHTOKEN_NO_PERMISSION(cJSON *root, int *status)
+{
+  if(root == NULL)
+    cJSON_Delete(root);
+
+  *status = 403;
+  root = handler_generateInvalidationJSON(ERR_AUTHTOKEN_NO_PERMISSION);
+  return root;
+}
 void handler_sendInvalid(int socket, int status, char *Invalidity_Reason)
 {
     cJSON *root = handler_generateInvalidationJSON(Invalidity_Reason);
@@ -441,7 +535,7 @@ void handler_initialize()
   ACTION *A, *POINTER_A;
 
   /// NOTE: "OPTION" Method will not be handled in the same way as , but handled automatically if detected.
-  __HANDLED_METHODS = "GET, POST, FETCH, OPTIONS";
+  __HANDLED_METHODS = "GET, POST, FETCH, CHECK, OPTIONS";
   /// Defnition de "GET" ACTIONS 
   M = calloc(1, sizeof(METHOD));
  
@@ -450,6 +544,7 @@ void handler_initialize()
     A = calloc(1, sizeof(ACTION));
     A->NAME = "server_info";
     A->F = GET_server_info;
+    A->auth = 0;
 
     POINTER_A = A;
     /*
@@ -470,17 +565,20 @@ void handler_initialize()
     A = calloc(1, sizeof(ACTION));
     A->NAME = "membre";
     A->F = POST_membre;
+    A->auth = 0;
     POINTER_A = A;
     
     A = calloc(1, sizeof(ACTION));
     A->NAME = "equipe";
     A->F = POST_equipe;
     A ->NEXT = POINTER_A;
+    A->auth = 1;
     POINTER_A = A;
 
     A = calloc(1, sizeof(ACTION));
     A->NAME = "publie";
     A->F = POST_publie;
+    A->auth = 1;
     A ->NEXT = POINTER_A;
     POINTER_A = A;
     
@@ -495,23 +593,55 @@ void handler_initialize()
     A = calloc(1, sizeof(ACTION));
     A->NAME = "login";
     A->F = FETCH_login;
+    A->auth = 0;
     POINTER_A = A;
     
     A = calloc(1, sizeof(ACTION));
     A->NAME = "equipe";
     A->F = FETCH_equipe;
+    A->auth = 1;
     A ->NEXT = POINTER_A;
     POINTER_A = A;
 
     A = calloc(1, sizeof(ACTION));
     A->NAME = "membre";
     A->F = FETCH_membre;
+    A->auth = 1;
     A ->NEXT = POINTER_A;
     POINTER_A = A;
 
     A = calloc(1, sizeof(ACTION));
     A->NAME = "publie";
     A->F = FETCH_publie;
+    A->auth = 1;
+    A ->NEXT = POINTER_A;
+    POINTER_A = A;
+     
+    M->SUB = POINTER_A;
+  }
+  POINTER_M ->NEXT = M;
+  POINTER_M = M;
+
+  M = calloc(1, sizeof(METHOD));
+  M->NAME = "CHECK";
+  {
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "auth";
+    A->F = CHECK_auth;
+    A->auth = 0;
+    POINTER_A = A;
+    
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "mdps";
+    A->F = CHECK_mdps;
+    A ->NEXT = POINTER_A;
+    A->auth = 0;
+    POINTER_A = A;
+
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "isadmin";
+    A->F = CHECK_isadmin;
+    A->auth = 0;
     A ->NEXT = POINTER_A;
     POINTER_A = A;
     

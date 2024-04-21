@@ -61,7 +61,7 @@ gdbt_%:
 	gdb $(TST_PATH)$@.out
 
 install:
-	echo "Note: Execute this in SUDO or ROOT, also make sure You have SNF(>= 0.0.1-alpha) and libpq Installed";	
+	echo "Note: Execute this in SUDO or ROOT, also make sure You have SNF(>= 0.0.1-alpha) and libpq Installed";	
 	echo "Building LIMEDWorks API Server"
 	make build
 	echo "Preparing binary"

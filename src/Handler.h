@@ -29,6 +29,7 @@ struct ACTION_t
 {
     char *NAME;
     cJSON *(*F)(int *status, REQUEST *Request);
+    int auth;  
 
     ACTION *NEXT;
 };
@@ -58,6 +59,11 @@ extern cJSON* handler_gen_ERR_DB_UNINITIALIZED(cJSON* root, int *status);
 extern cJSON* handler_gen_ERR_DB_CON_GET_FAIL(cJSON* root, int *status);
 extern cJSON* handler_gen_ERR_DB_UNHANDLED(cJSON* root, int *status);
 extern cJSON* handler_gen_ERR_DB_QUERY_FAIL(cJSON* root, int *status);
+extern cJSON* handler_gen_ERR_AUTHTOKEN_GET_FAIL(cJSON *root, int *status);
+extern cJSON* handler_gen_ERR_AUTHTOKEN_INVALID(cJSON *root, int *status);
+extern cJSON* handler_gen_ERR_AUTHTOKEN_DIED(cJSON *root, int *status);
+extern cJSON* handler_gen_ERR_AUTHTOKEN_UNINITIALIZED(cJSON *root, int *status);
+extern cJSON* handler_gen_ERR_AUTHTOKEN_NO_PERMISSION(cJSON *root, int *status);
 
 extern void handler_sendResponse(int socket, int status, cJSON *response);
 extern void handler_sendInvalid(int socket, int status, char *Invalidity_Reason);

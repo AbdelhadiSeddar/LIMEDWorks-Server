@@ -108,6 +108,7 @@ The configuration is written in json format.
     *  `API-Server Port`: Set's the API server's port number to connect to. `default: 3414`
     *  `API-Server Max Queue`: Sets the maximum amount of connections that would wait to be accepted ( if it overflows, those extra connections will get ECONNREFUSED (according to [listen(2)](https://man7.org/linux/man-pages/man2/listen.2.html) this variable will passed as backlog when calling listen(2) ) `default: 1000`
     *  `API-Server Max Allowed Threads`:(Must be >= 3) Sets the maximum amount of threads to be created ( Each thread will handle an http request ) `default: 4`
+    *  `Max Logins`:(Must be >= 200 ) Sets the Maximum Allowed Logins at once `default: 200`
     *  `Database URL`: `PostgresSQL` DBMS's URL `default: postgres-db`
     *  `Database Port`:  `PostgresSQL` DBMS's URL Port `default: 5433`
     *  `Database Name`: Database's name in the  `PostgresSQL` DBMS. `default: LIMEDWorks`
@@ -115,12 +116,13 @@ The configuration is written in json format.
     *  `Database Password`: `PostgresSQL` DBMS's password ( for given username ) `default: PASSWORD`
   
 *  Default Config `/etc/LWAS.conf`
-```js 
+```json
 {
         "Frontend URL":      "abdelhadiseddar.my.to",
         "API-Server Port":      3414,
         "API-Server Max Queue": 1000,
         "API-Server Max Allowed Threads":       4,
+        "Max Logins":   200,
         "Database URL": "postgres-db",
         "Database Port":        5433,
         "Database Name":        "LIMEDWorks",

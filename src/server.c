@@ -1,4 +1,5 @@
 #include "server.h"
+#include "auth.h"
 #include "vars.h"
 #include <stdlib.h>
 
@@ -16,7 +17,7 @@ void server_setup()
   printf("Connection a Postgres .. \n");
   if(db_pg_initialize() < 0)
     exit(EXIT_FAILURE);
-  
+  auth_initialize();
   SOCKET = socket(AF_INET, SOCK_STREAM, 0);
   bzero(&_SERVER_ADDR, sizeof(struct sockaddr_in));
   _SERVER_ADDR.sin_family = AF_INET;

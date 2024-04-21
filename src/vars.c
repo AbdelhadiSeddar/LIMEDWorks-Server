@@ -21,6 +21,8 @@ char *__FRONT_URL = "abdelhadiseddar.my.to";
 int __BUFFER_SIZE = 4096;
 char *__HANDLED_METHODS = "";
 
+int   __MAX_LOGINS = 200;
+
 char *__DB_URL      = "postgres-db";
 int   __DB_PORT     = 5433;
 char *__DB_DATABASE = "LIMEDWorks";
@@ -46,7 +48,7 @@ void vars_default()
   cJSON_AddItemToObject(root, "API-Server Port", cJSON_CreateNumber(_PORT));
   cJSON_AddItemToObject(root, "API-Server Max Queue", cJSON_CreateNumber(_MAX_QUEUE));
   cJSON_AddItemToObject(root, "API-Server Max Allowed Threads", cJSON_CreateNumber(__MAX_THREADS));
-
+  cJSON_AddItemToObject(root, "Max Logins", cJSON_CreateNumber(__MAX_LOGINS));
   cJSON_AddItemToObject(root, "Database URL", cJSON_CreateString(__DB_URL));
   cJSON_AddItemToObject(root, "Database Port", cJSON_CreateNumber(__DB_PORT));
   cJSON_AddItemToObject(root, "Database Name", cJSON_CreateString(__DB_DATABASE));
@@ -125,11 +127,25 @@ void vars_load()
     exit(EXIT_FAILURE);
   }
   __MAX_THREADS = c->valueint;
-  if(__MAX_THREADS <= 3)
+  if(__MAX_THREADS < 3)
   {
     fprintf(stderr, "Valiable \"API-Server Max Allowed Threads\"'s Value Must be >= 3\n");
     exit(EXIT_FAILURE);
   }
+
+  c = vars_get_JSON_var(root, "Max Logins");
+  if(!cJSON_IsNumber(c))
+  {
+    fprintf(stderr, "Variable \"Max Logins\" must be an integer\n");
+    exit(EXIT_FAILURE);
+  }
+  __MAX_LOGINS = c->valueint;
+  if(__MAX_LOGINS < 200)
+  {
+    fprintf(stderr, "Valiable \"Max Logins\"'s Value Must be >= 200 \n");
+    exit(EXIT_FAILURE);
+  }
+
   
   c = vars_get_JSON_var(root, "Database URL");
   if(!cJSON_IsString(c))

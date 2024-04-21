@@ -17,6 +17,9 @@ extern char *__FRONT_URL;
 extern int   __BUFFER_SIZE;
 extern char *__HANDLED_METHODS;
 
+extern int    __MAX_LOGINS;
+extern int    __LOGIN_TIMEOUT;
+
 extern char *__DB_URL;
 extern int   __DB_PORT;
 extern char *__DB_DATABASE;
@@ -62,6 +65,20 @@ extern char *convert_time(int64_t i);
 #define ERR_DB_UNHANDLED "ERR_DB_UNHANDLED"
 /// Error: The Query has failed for some reason, Check Logs.
 #define ERR_DB_QUERY_FAIL "ERR_DB_QUERY_FAIL"
+
+ /// Error: Action Require an auth token
+#define ERR_AUTHTOKEN_NEEDED "ERR_AUTHTOKEN_NEEDED"
+/// Error: Account linked to token does not have access to an action.
+#define ERR_AUTHTOKEN_NO_PERMISSION "ERR_AUTHTOKEN_NO_PERMISSION"
+/// Error: Unable to get a new token.
+#define ERR_AUTHTOKEN_GET_FAIL "ERR_AUTHTOKEN_GET_FAIL"
+/// Error: Token is invalid.
+#define ERR_AUTHTOKEN_INVALID "ERR_AUTHTOKEN_INVALID"
+/// Error: Token has died or exceded it's lifetime.
+#define ERR_AUTHTOKEN_DIED "ERR_AUTHTOKEN_DIED" 
+/// Error: Authentification System is Uninitialized
+#define ERR_AUTHTOKEN_UNINITIALIZED "ERR_AUTHTOKEN_UNINITIALIZED"
+
 #pragma endregion
 
 // Used to convert 64-Bit Integers from Machine Byte Order into Network Byte Order (and vise versa)
