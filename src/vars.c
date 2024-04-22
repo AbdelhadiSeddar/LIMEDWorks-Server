@@ -18,7 +18,7 @@ int __MAX_THREADS = 4;
 
 char *__FRONT_URL = "abdelhadiseddar.my.to"; 
 
-int __BUFFER_SIZE = 4096;
+int __BUFFER_SIZE = 4096 * 1024;
 char *__HANDLED_METHODS = "";
 
 int   __MAX_LOGINS = 200;
@@ -28,6 +28,8 @@ int   __DB_PORT     = 5433;
 char *__DB_DATABASE = "LIMEDWorks";
 char *__DB_USERNAME = "CLIENT";
 char *__DB_PASSWORD = "PASSWORD";
+
+int __DEBUG_MODE = 0;
 
 cJSON* vars_get_JSON_var(cJSON* root, const char* name)
 {
@@ -70,6 +72,10 @@ void vars_default()
 
 void vars_load()
 {
+  if(__DEBUG_MODE)
+  {
+    printf("Running on debug mode. AUTHENTIFICATION SYSTEM IS DOWN\n");
+  }
   FILE *f = fopen(CONFIG , "r+");
   if(f == NULL)
   {

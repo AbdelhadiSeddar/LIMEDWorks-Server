@@ -13,7 +13,7 @@ void free_admin(ADMIN *A)
   }
 }
 
-void free_membre(MEMBRE *M)
+void free_membre(PERSONNE *M)
 {
   if(M != NULL)
   {

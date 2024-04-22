@@ -5,6 +5,7 @@
 #define _GNU_SOURCE
 #endif
 
+
 #pragma region Variables
 extern int _PORT;
 extern int _MAX_QUEUE;
@@ -26,10 +27,10 @@ extern char *__DB_DATABASE;
 extern char *__DB_USERNAME;
 extern char *__DB_PASSWORD;
 
+extern int __DEBUG_MODE; 
 #pragma endregion
 
 #pragma region Variables-Related Functions
-// TODO: Later.
 extern void arg_load();
 extern void vars_load();
 extern int64_t parse_time(const char* Date);

@@ -6,15 +6,16 @@ typedef struct ADMIN_t {
   char *email;
   char *PASS;
 } ADMIN;
-typedef struct MEMBRE_t {
+typedef struct PERSONNE_t {
   int ID;
   int IDEq;
+  char *TYPEPERS;
   char *NOM;
   char *PRENOM;
   char *GRADE;
   char *EMAIL;
   char *MDPS;
-} MEMBRE;
+} PERSONNE;
 
 typedef struct EQUIPE_t {
   int ID;
@@ -26,7 +27,6 @@ typedef struct EQUIPE_t {
 
 typedef struct PRODUCTION_t{
   int64_t ID;
-  int VALIDE;
   char *IDENTIFIANT;
   int SUPPRIMER;
   char *TYPEPROD;
@@ -34,7 +34,6 @@ typedef struct PRODUCTION_t{
 
 typedef struct CHAPITRE_t {
   int64_t ID;
-  int VALIDE;
   char *IDENTIFIANT;
   int SUPPRIMER;
   char *TYPEPROD;
@@ -48,7 +47,6 @@ typedef struct CHAPITRE_t {
 
 typedef struct COMMUNICATION_t {
   int64_t ID;
-  int VALIDE;
   char *IDENTIFIANT;
   int SUPPRIMER;
   char *TYPEPROD;
@@ -62,7 +60,6 @@ typedef struct COMMUNICATION_t {
 
 typedef struct PUBLICATION_t {
   int64_t ID;
-  int VALIDE;
   char *IDENTIFIANT;
   int SUPPRIMER;
   char *TYPEPROD;
@@ -77,7 +74,6 @@ typedef struct PUBLICATION_t {
 
 typedef struct OUVRAGE_t {
   int64_t ID;
-  int VALIDE;
   char *IDENTIFIANT;
   int SUPPRIMER;
   char *TYPEPROD;
@@ -90,13 +86,13 @@ typedef struct OUVRAGE_t {
 } OUVRAGE;
 
 typedef struct PUBLIE_t {
-  int IDMembre;
+  int IDPersonne;
   int64_t IDProduction;
   int64_t Date;
 } PUBLIE;
 
 extern void free_admin(ADMIN *);
-extern void free_membre(MEMBRE *);
+extern void free_membre(PERSONNE *);
 extern void free_production(PRODUCTION *);
 
 #endif

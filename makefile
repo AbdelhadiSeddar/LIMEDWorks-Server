@@ -35,7 +35,7 @@ buildsan:
 	$(COMPILER) main.c $(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_METHODS_FILES) -fsanitize=address -static-libsan -o $(OUT_PATH)$(ACRONYM) $(C_FLAGS) $(C_INCLUDE_DIR)
 
 run: build
-	$(OUT_PATH)$(ACRONYM)
+	$(OUT_PATH)$(ACRONYM) --debug
 
 san: buildsan
 	$(OUT_PATH)$(ACRONYM)

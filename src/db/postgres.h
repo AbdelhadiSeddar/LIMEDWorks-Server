@@ -58,6 +58,10 @@ extern int db_pg_new_membre(
   const char* Email, 
   const char* Mdps
 );
+extern int db_pg_new_externe(
+  const char* Nom, 
+  const char* Prenom
+);
 extern int db_pg_new_equipe(
   int numEqp,
   const char* IntituleEquipe,  
@@ -65,8 +69,8 @@ extern int db_pg_new_equipe(
   const char* Domaine
 );
 extern int db_pg_new_publie_membres(
-  int nMembres,
-  int *IDMembres,
+  int nPersonnes,
+  int *IDPersonnes,
   int64_t IDProduction
 );
 extern int64_t db_pg_new_production(
@@ -125,6 +129,11 @@ extern int db_pg_chck_admin(
   const char* email,
   const char* mdps
 );
+extern int db_pg_chck_externe(
+  int IDPersonne,
+  const char* Nom, 
+  const char* Prenom
+);
 extern int db_pg_chck_equipe(
   int NumEqp,
   const char* IntituleEquipe,
@@ -133,7 +142,7 @@ extern int db_pg_chck_equipe(
   const char* Domaine
 );
 extern int db_pg_chck_membre(
-  int IDMembre,
+  int IDPersonne,
   const char* Nom, 
   const char* Prenom, 
   const char* Grade, 
@@ -182,7 +191,7 @@ extern int db_pg_chck_publication(
   const char* Type 
 );
 extern int db_pg_chck_publie(
-  int IDMembre,
+  int IDPersonne,
   int64_t IDProduction,
   int64_t Date
 );
@@ -197,10 +206,25 @@ extern int db_pg_get_equipes(
   const char* Acronym,
   const char* Domaine
 );
+int db_pg_get_personne(
+  int *       nReturns,
+  PERSONNE*** Returns,
+  int*        IDPersonnes,
+  int         nPersonnes,
+  int         Valide,
+  int         NumEqp,
+  const char* Nom,
+  const char* Prenom,
+  const char* Grade,
+  const char* Email,
+  const char* Mdps,
+  const char* typepers
+);
 extern int db_pg_get_membre(
   int*        nReturns,
-  MEMBRE***   Return,
-  int         IDMembre,
+  PERSONNE*** Return,
+  int *       IDPersonnes,
+  int         nPersonnes,
   int         Valide,
   int         NumEqp,
   const char* Nom, 
@@ -209,11 +233,19 @@ extern int db_pg_get_membre(
   const char* Email, 
   const char* Mdps
 );
+extern int db_pg_get_externe(
+  int*        nReturns,
+  PERSONNE*** Returns,
+  int *       IDPersonnes,
+  int         nPersonnes,
+  const char* Nom, 
+  const char* Prenom
+);
 extern int db_pg_get_publie(
   int *       nReturns,
   PUBLIE ***  Returns,
-  int *       IDMembres,
-  int         nMembres,
+  int *       IDPersonnes,
+  int         nPersonnes,
   int64_t *   IDProductions,
   int         nProductions,
   int64_t     DateDebut,
@@ -222,7 +254,6 @@ extern int db_pg_get_publie(
 extern int db_pg_get_production(
   int*          nReturns,
   PRODUCTION*** Returns,
-  int           Valide,
   int           Supprimer,
   int64_t*      IDProductions,
   int           nProductions,
@@ -285,15 +316,16 @@ extern int db_pg_get_publication(
 #pragma region [Inserting New Values Queries]
 
 #define __DB_PG_QUERY_NEW_MEMBRE \
-"INSERT INTO public.\"Membre\"\
+"INSERT INTO public.\"Personne\"\
 	(\
 	\"numEqp\", \
   \"valide\", \
-	\"nomM\", \
-	\"prenomM\", \
+	\"nomPers\", \
+	\"prenomPers\", \
 	grade, \
 	\"emailM\", \
-	\"mdpsM\"\
+	\"mdpsM\", \
+  \"typePers\"\
 	) \
 VALUES (\
 	-1,\
@@ -302,8 +334,21 @@ VALUES (\
 	$2,\
 	$3,\
 	$4,\
-	$5)\
-RETURNING \"idM\";"
+	$5, \
+  'membre' )\
+RETURNING \"idPers\";"
+#define __DB_PG_QUERY_NEW_EXTERNE \
+"INSERT INTO public.\"Personne\"\
+	(\
+	\"nomPers\", \
+	\"prenomPers\", \
+  \"typePers\"\
+	) \
+VALUES (\
+	$1,\
+	$2,\
+	'externe')\
+RETURNING \"idPers\";"
 #define __DB_PG_QUERY_NEW_EQUIPE \
 "INSERT INTO public.\"Equipe\"\
 	(\
@@ -323,13 +368,11 @@ RETURNING \"numEqp\";"
 #define __DB_PG_QUERY_NEW_PRODUCTION \
 "INSERT INTO public.\"Production\" \
 	(\
-	valide,\
 	identifiant,\
 	supprime,\
   typeprod \
 	)\
 VALUES (\
-	FALSE,\
 	$1,\
 	FALSE, \
   $2)\
@@ -461,7 +504,6 @@ END;"
 
 #pragma region [Getting Values Query]
 
-// TODO:
 #define __DB_PG_QUERY_GET_TYPE_VAR \
 "SELECT * FROM public.\"%s\" \
  where %s \
@@ -475,108 +517,102 @@ END;"
 CREATE TABLE IF NOT EXISTS public.\"Admin\"\
 (\
     \"idA\" serial NOT NULL,\
-    \"emailA\" character varying(70) NOT NULL,\
-    \"mdpsA\" character varying(25) NOT NULL,\
-    PRIMARY KEY (\"idA\")\
-);\
-\
-CREATE TABLE IF NOT EXISTS public.\"Membre\"\
-(\
-    \"idM\" serial NOT NULL,\
-    \"numEqp\" integer NOT NULL,\
-    \"nomM\" character varying(30) NOT NULL,\
-    \"prenomM\" character varying(30) NOT NULL,\
-    grade character varying(30) NOT NULL,\
-    valide boolean NOT NULL DEFAULT FALSE, \
-    \"emailM\" character varying(70) NOT NULL,\
-    \"mdpsM\" character varying(25) NOT NULL,\
-    PRIMARY KEY (\"idM\", \"numEqp\"),\
-    CONSTRAINT un_mem UNIQUE (\"idM\")\
-);\
-\
-CREATE TABLE IF NOT EXISTS public.\"Equipe\"\
-(\
-    \"numEqp\" integer NOT NULL,\
-    \"intituleEqp\" character varying(50) NOT NULL,\
-    \"chefEqp\" integer NOT NULL,\
-    acronyme character varying(12) NOT NULL,\
-    domaine character varying(30) NOT NULL,\
-    PRIMARY KEY (\"numEqp\"),\
-    CONSTRAINT un_eqp UNIQUE (\"numEqp\")\
-);\
-\
-CREATE TABLE IF NOT EXISTS public.\"Publie\"\
-(\
-    \"idM\" integer NOT NULL,\
-    \"idProd\" bigint NOT NULL,\
-    date bigint NOT NULL,\
-    PRIMARY KEY (\"idM\", \"idProd\"),\
-    CONSTRAINT un_mem_prod UNIQUE (\"idM\", \"idProd\")\
-);\
-\
-CREATE TABLE IF NOT EXISTS public.\"Production\"\
-(\
-    \"idProd\" bigserial NOT NULL,\
-    valide boolean NOT NULL,\
-    identifiant character varying(50) NOT NULL,\
-    supprime boolean NOT NULL, \
-    typeprod character varying(50) NOT NULL,\
-    PRIMARY KEY (\"idProd\"),\
-    CONSTRAINT un_prod UNIQUE (\"idProd\")\
-);\
-\
-CREATE TABLE IF NOT EXISTS public.\"Publication\"\
-(\
-    \"idProd\" bigint NOT NULL,\
-    \"titrePub\" character varying(150) NOT NULL,\
-    \"titreJournal\" character varying(100) NOT NULL,\
-    \"volumePub\" character varying(30),\
-    \"numPage\" character varying(15),\
-    \"intervalPagesPub\" character varying(30) NOT NULL,\
-    \"datePub\" bigint NOT NULL,\
-    type character varying(15) NOT NULL,\
-    PRIMARY KEY (\"idProd\"),\
-    CONSTRAINT um_pub UNIQUE (\"idProd\")\
-);\
-\
-CREATE TABLE IF NOT EXISTS public.\"Communication\"\
-(\
-    \"idProd\" bigint NOT NULL,\
-    \"titreCom\" character varying(130) NOT NULL,\
-    \"titreManifestation\" character varying(100) NOT NULL,\
-    \"dateComDeb\" bigint NOT NULL,\
-    \"dateComFin\" bigint NOT NULL,\
-    lieu character varying(40) NOT NULL,\
-    \"typeCom\" character varying(15) NOT NULL,\
-    PRIMARY KEY (\"idProd\"),\
-    CONSTRAINT un_com UNIQUE (\"idProd\")\
-);\
-\
-CREATE TABLE IF NOT EXISTS public.\"Ouvrage\"\
-(\
-    \"idProd\" bigint NOT NULL,\
-    \"intituleOuv\" character varying(130) NOT NULL,\
-    \"editionOuv\" character varying(80) NOT NULL,\
-    \"lieuPublicationOuv\" character varying(50) NOT NULL,\
-    \"volumeOuv\" character varying(25) NOT NULL,\
-    \"datePublicationOuv\" bigint NOT NULL,\
-    \"nbrPages\" integer NOT NULL,\
-    PRIMARY KEY (\"idProd\"),\
-    CONSTRAINT un_ouv UNIQUE (\"idProd\")\
+    \"emailA\" character varying(70) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"mdpsA\" character varying(25) COLLATE pg_catalog.\"default\" NOT NULL,\
+    CONSTRAINT \"Admin_pkey\" PRIMARY KEY (\"idA\")\
 );\
 \
 CREATE TABLE IF NOT EXISTS public.\"Chapitre\"\
 (\
     \"idProd\" bigint NOT NULL,\
-    \"intituleChap\" character varying(130) NOT NULL,\
-    \"editionChap\" character varying(80) NOT NULL,\
-    \"lieuPublicationChap\" character varying(50) NOT NULL,\
-    \"volumeChap\" character varying(25) NOT NULL,\
+    \"intituleChap\" character varying(130) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"editionChap\" character varying(80) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"lieuPublicationChap\" character varying(50) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"volumeChap\" character varying(25) COLLATE pg_catalog.\"default\" NOT NULL,\
     \"datePublicationChap\" bigint NOT NULL,\
-    \"intervalPagesChap\" character varying(30) NOT NULL,\
-    PRIMARY KEY (\"idProd\"),\
-    CONSTRAINT un_chap UNIQUE (\"idProd\")\
+    \"intervalPagesChap\" character varying(30) COLLATE pg_catalog.\"default\" NOT NULL,\
+    CONSTRAINT un_chap PRIMARY KEY (\"idProd\")\
 );\
+\
+CREATE TABLE IF NOT EXISTS public.\"Communication\"\
+(\
+    \"idProd\" bigint NOT NULL,\
+    \"titreCom\" character varying(130) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"titreManifestation\" character varying(100) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"dateComDeb\" bigint NOT NULL,\
+    \"dateComFin\" bigint NOT NULL,\
+    lieu character varying(40) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"typeCom\" character varying(15) COLLATE pg_catalog.\"default\" NOT NULL,\
+    CONSTRAINT un_com PRIMARY KEY (\"idProd\")\
+);\
+\
+CREATE TABLE IF NOT EXISTS public.\"Equipe\"\
+(\
+    \"numEqp\" integer NOT NULL,\
+    \"intituleEqp\" character varying(50) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"chefEqp\" integer NOT NULL,\
+    acronyme character varying(12) COLLATE pg_catalog.\"default\" NOT NULL,\
+    domaine character varying(30) COLLATE pg_catalog.\"default\" NOT NULL,\
+    CONSTRAINT un_eqp PRIMARY KEY (\"numEqp\")\
+);\
+\
+CREATE TABLE IF NOT EXISTS public.\"Personne\"\
+(\
+    \"idPers\" serial NOT NULL,\
+    \"nomPers\" character varying(30) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"prenomPers\" character varying(30) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"typePers\" character varying(7) NOT NULL,\
+    \"numEqp\" integer DEFAULT -1,\
+    grade character varying(30) COLLATE pg_catalog.\"default\",\
+    valide boolean DEFAULT false,\
+    \"emailM\" character varying(70) COLLATE pg_catalog.\"default\",\
+    \"mdpsM\" character varying(25) COLLATE pg_catalog.\"default\",\
+    CONSTRAINT \"Membre_pkey\" PRIMARY KEY (\"idPers\", \"numEqp\"),\
+    CONSTRAINT un_mem UNIQUE (\"idPers\")\
+);\
+\
+CREATE TABLE IF NOT EXISTS public.\"Ouvrage\"\
+(\
+    \"idProd\" bigint NOT NULL,\
+    \"intituleOuv\" character varying(130) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"editionOuv\" character varying(80) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"lieuPublicationOuv\" character varying(50) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"volumeOuv\" character varying(25) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"datePublicationOuv\" bigint NOT NULL,\
+    \"nbrPages\" integer NOT NULL,\
+    CONSTRAINT un_ouv PRIMARY KEY (\"idProd\")\
+);\
+\
+CREATE TABLE IF NOT EXISTS public.\"Production\"\
+(\
+    \"idProd\" bigserial NOT NULL,\
+    identifiant character varying(50) COLLATE pg_catalog.\"default\" NOT NULL,\
+    supprime boolean NOT NULL,\
+    typeprod character varying(50) COLLATE pg_catalog.\"default\" NOT NULL,\
+    CONSTRAINT un_prod PRIMARY KEY (\"idProd\")\
+);\
+\
+CREATE TABLE IF NOT EXISTS public.\"Publication\"\
+(\
+    \"idProd\" bigint NOT NULL,\
+    \"titrePub\" character varying(150) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"titreJournal\" character varying(100) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"volumePub\" character varying(30) COLLATE pg_catalog.\"default\",\
+    \"numPage\" character varying(15) COLLATE pg_catalog.\"default\",\
+    \"intervalPagesPub\" character varying(30) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"datePub\" bigint NOT NULL,\
+    type character varying(15) COLLATE pg_catalog.\"default\" NOT NULL,\
+    CONSTRAINT um_pub PRIMARY KEY (\"idProd\")\
+);\
+\
+CREATE TABLE IF NOT EXISTS public.\"Publie\"\
+(\
+    \"idPers\" integer NOT NULL,\
+    \"idProd\" bigint NOT NULL,\
+    date bigint NOT NULL,\
+    CONSTRAINT un_mem_prod PRIMARY KEY (\"idPers\", \"idProd\")\
+);\
+\
 INSERT INTO public.\"Equipe\"\
 	(\
 	\"numEqp\", \
@@ -593,14 +629,15 @@ VALUES (\
 	'None');\
 \
 \
-INSERT INTO public.\"Membre\"\
+INSERT INTO public.\"Personne\"\
 	(\
 	\"numEqp\", \
-	\"nomM\", \
-	\"prenomM\", \
+	\"nomPers\", \
+	\"prenomPers\", \
 	grade, \
 	\"emailM\", \
-	\"mdpsM\"\
+	\"mdpsM\", \
+	\"typePers\" \
 	) \
 VALUES (\
 	-1,\
@@ -608,50 +645,39 @@ VALUES (\
 	'',\
 	'',\
 	'',\
-	'');\
-ALTER TABLE IF EXISTS public.\"Membre\"\
-    ADD CONSTRAINT fk_eqp FOREIGN KEY (\"numEqp\")\
-    REFERENCES public.\"Equipe\" (\"numEqp\") MATCH SIMPLE\
-    ON UPDATE NO ACTION\
-    ON DELETE NO ACTION\
-    NOT VALID;\
-\
-\
-ALTER TABLE IF EXISTS public.\"Equipe\"\
-    ADD CONSTRAINT fk_chef FOREIGN KEY (\"chefEqp\")\
-    REFERENCES public.\"Membre\" (\"idM\") MATCH SIMPLE\
-    ON UPDATE NO ACTION\
-    ON DELETE NO ACTION\
-    NOT VALID;\
-\
-\
-ALTER TABLE IF EXISTS public.\"Publie\"\
-    ADD CONSTRAINT fk_membre FOREIGN KEY (\"idM\")\
-    REFERENCES public.\"Membre\" (\"idM\") MATCH SIMPLE\
-    ON UPDATE NO ACTION\
-    ON DELETE NO ACTION\
-    NOT VALID;\
-\
-\
-ALTER TABLE IF EXISTS public.\"Publie\"\
+	'',\
+	'membre');\
+ALTER TABLE IF EXISTS public.\"Chapitre\"\
     ADD CONSTRAINT fk_prod FOREIGN KEY (\"idProd\")\
     REFERENCES public.\"Production\" (\"idProd\") MATCH SIMPLE\
     ON UPDATE NO ACTION\
     ON DELETE NO ACTION\
     NOT VALID;\
-\
-\
-ALTER TABLE IF EXISTS public.\"Publication\"\
-    ADD CONSTRAINT fk_prod FOREIGN KEY (\"idProd\")\
-    REFERENCES public.\"Production\" (\"idProd\") MATCH SIMPLE\
-    ON UPDATE NO ACTION\
-    ON DELETE NO ACTION\
-    NOT VALID;\
+CREATE INDEX IF NOT EXISTS un_chap\
+    ON public.\"Chapitre\"(\"idProd\");\
 \
 \
 ALTER TABLE IF EXISTS public.\"Communication\"\
     ADD CONSTRAINT fk_prod FOREIGN KEY (\"idProd\")\
     REFERENCES public.\"Production\" (\"idProd\") MATCH SIMPLE\
+    ON UPDATE NO ACTION\
+    ON DELETE NO ACTION\
+    NOT VALID;\
+CREATE INDEX IF NOT EXISTS un_com\
+    ON public.\"Communication\"(\"idProd\");\
+\
+\
+ALTER TABLE IF EXISTS public.\"Equipe\"\
+    ADD CONSTRAINT fk_chef FOREIGN KEY (\"chefEqp\")\
+    REFERENCES public.\"Personne\" (\"idPers\") MATCH SIMPLE\
+    ON UPDATE NO ACTION\
+    ON DELETE NO ACTION\
+    NOT VALID;\
+\
+\
+ALTER TABLE IF EXISTS public.\"Personne\"\
+    ADD CONSTRAINT fk_eqp FOREIGN KEY (\"numEqp\")\
+    REFERENCES public.\"Equipe\" (\"numEqp\") MATCH SIMPLE\
     ON UPDATE NO ACTION\
     ON DELETE NO ACTION\
     NOT VALID;\
@@ -663,9 +689,29 @@ ALTER TABLE IF EXISTS public.\"Ouvrage\"\
     ON UPDATE NO ACTION\
     ON DELETE NO ACTION\
     NOT VALID;\
+CREATE INDEX IF NOT EXISTS un_ouv\
+    ON public.\"Ouvrage\"(\"idProd\");\
 \
 \
-ALTER TABLE IF EXISTS public.\"Chapitre\"\
+ALTER TABLE IF EXISTS public.\"Publication\"\
+    ADD CONSTRAINT fk_prod FOREIGN KEY (\"idProd\")\
+    REFERENCES public.\"Production\" (\"idProd\") MATCH SIMPLE\
+    ON UPDATE NO ACTION\
+    ON DELETE NO ACTION\
+    NOT VALID;\
+CREATE INDEX IF NOT EXISTS um_pub\
+    ON public.\"Publication\"(\"idProd\");\
+\
+\
+ALTER TABLE IF EXISTS public.\"Publie\"\
+    ADD CONSTRAINT fk_membre FOREIGN KEY (\"idPers\")\
+    REFERENCES public.\"Personne\" (\"idPers\") MATCH SIMPLE\
+    ON UPDATE NO ACTION\
+    ON DELETE NO ACTION\
+    NOT VALID;\
+\
+\
+ALTER TABLE IF EXISTS public.\"Publie\"\
     ADD CONSTRAINT fk_prod FOREIGN KEY (\"idProd\")\
     REFERENCES public.\"Production\" (\"idProd\") MATCH SIMPLE\
     ON UPDATE NO ACTION\

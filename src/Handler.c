@@ -60,7 +60,7 @@ void handle_request(int socket, REQUEST *Rqst)
   }
   int status = 200;
 
-  if(act->auth)
+  if(act->auth && !__DEBUG_MODE)
   {
     if(Rqst->BODY == NULL)
     {
@@ -534,7 +534,8 @@ void handler_initialize()
   METHOD *M, *POINTER_M;
   ACTION *A, *POINTER_A;
 
-  /// NOTE: "OPTION" Method will not be handled in the same way as , but handled automatically if detected.
+  /// NOTE: "OPTION" Method will not be handled in the same way as the other methods, 
+  /// but handled automatically if detected. so do not add it below !!
   __HANDLED_METHODS = "GET, POST, FETCH, CHECK, OPTIONS";
   /// Defnition de "GET" ACTIONS 
   M = calloc(1, sizeof(METHOD));
@@ -544,7 +545,7 @@ void handler_initialize()
     A = calloc(1, sizeof(ACTION));
     A->NAME = "server_info";
     A->F = GET_server_info;
-    A->auth = 0;
+    A->auth = 0 ;
 
     POINTER_A = A;
     /*
@@ -572,7 +573,7 @@ void handler_initialize()
     A->NAME = "equipe";
     A->F = POST_equipe;
     A ->NEXT = POINTER_A;
-    A->auth = 1;
+    A->auth =   1; // TODO: UPDATE TO AUTH 2 when ADMIN is setup
     POINTER_A = A;
 
     A = calloc(1, sizeof(ACTION));
@@ -593,7 +594,7 @@ void handler_initialize()
     A = calloc(1, sizeof(ACTION));
     A->NAME = "login";
     A->F = FETCH_login;
-    A->auth = 0;
+    A->auth =  0;
     POINTER_A = A;
     
     A = calloc(1, sizeof(ACTION));

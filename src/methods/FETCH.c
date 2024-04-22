@@ -99,6 +99,7 @@ cJSON* FETCH_membre(int *status, REQUEST *Rqst)
 
   if(Rqst-> BODY)
   {
+    /// TODO: Make it an Array
     $$CheckNumberExistance("idM")
       id = cJSON_GetNumberValue(arg);
     $$End
@@ -123,8 +124,9 @@ cJSON* FETCH_membre(int *status, REQUEST *Rqst)
   }
 
   int n;
-  MEMBRE **list;
-  int re = db_pg_get_membre(&n, &list, id, valide, numEqp, nomM, prenomM, grade, emailM, NULL);
+  PERSONNE **list;
+  int ids[] = { id };
+  int re = db_pg_get_membre(&n, &list, ids, 1, valide, numEqp, nomM, prenomM, grade, emailM, NULL);
   CheckDBReturn(re)
 
   cJSON* arr = cJSON_CreateArray();
@@ -159,7 +161,7 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
   int ** f_publie_users = NULL; 
   PRODUCTION **f_prod = NULL; int nf_prod = 0;
     
-  int valide = -1, supprimer = -1, nProds = 0, nidMs = 0, nIdents = 0;
+  int supprimer = -1, nProds = 0, nidMs = 0, nIdents = 0;
   int64_t* idProds = NULL;
   int *idMs = NULL;
   char **ident = NULL, *typep = NULL;
@@ -173,9 +175,6 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
 
   if(Rqst->BODY)
   {
-    $$CheckBooleanExistance("valide")
-      valide = cJSON_IsTrue(arg);
-    $$End
     $$CheckBooleanExistance("supprimer")
       supprimer = cJSON_IsTrue(arg);
     $$End
@@ -194,7 +193,7 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
       nProds = u;
     }  
     $$End
-    $$CheckArrayExistance("idMs")
+    $$CheckArrayExistance("idPers")
     {
       cJSON *i;
       int u = 0;
@@ -422,7 +421,6 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
   re = db_pg_get_production(
     &n, 
     &lprods, 
-    valide, 
     supprimer, 
     publie_prods, 
     npublie, 
@@ -595,7 +593,7 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
   if(
     (typep != NULL && ltype == NULL ) 
     || publie_prods == NULL 
-    ||( (valide >= 0 || supprimer >= 0 || nIdents >= 1) && lprods == NULL)
+    ||( ( supprimer >= 0 || nIdents >= 1) && lprods == NULL)
   )
     goto gen_arr;
 
@@ -652,7 +650,7 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
           int y = 0;
           for(int j = 0; j < nlpublie ; j ++) {
             if(f_prod[i]->ID == lpublie[j]->IDProduction ) {
-              f_publie_users[nf_publie][y] = lpublie[j]->IDMembre;
+              f_publie_users[nf_publie][y] = lpublie[j]->IDPersonne;
               y++;
             }
             if(y == (occ -1)) {
@@ -679,14 +677,34 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
         tmp = ltoa(f_prod[i]->ID);
         cJSON_AddItemToObject(item, "idProd", cJSON_CreateString(tmp));
         cJSON *arr = cJSON_CreateArray();
+        cJSON *extern_arr = cJSON_CreateArray();
         int y = 0;
-        while(f_publie_users[u][y] != -1) {
+        n = 0;
+        PERSONNE ** nl = NULL;
+        re = db_pg_get_externe(&n, &nl, f_publie_users[u], nf_publie, NULL, NULL);
+        CheckDBReturn(re)
+        while(f_publie_users[u][y] != -1) { 
+          int externe = 0;
+          for(int f = 0; f < n ; f++) {
+            if(f_publie_users[u][y] == nl[f]->ID) {
+              cJSON *t = cJSON_CreateArray();
+              cJSON_AddItemToArray(t, cJSON_CreateString(nl[0]->NOM));
+              cJSON_AddItemToArray(t, cJSON_CreateString(nl[0]->PRENOM));
+              cJSON_AddItemToArray(extern_arr, t);
+              y++;
+              externe = 1;
+              break;
+            }
+          }
+          if(externe)
+            continue;
+
           cJSON_AddItemToArray(arr, cJSON_CreateNumber(f_publie_users[u][y]));
           y++;
         }
         cJSON_AddItemToObject(item, "idMs", arr);
+        cJSON_AddItemToObject(item, "externe", extern_arr);
         cJSON_AddItemToObject(item, "Date", cJSON_CreateString(convert_time(f_publie[u]->Date)));
-        cJSON_AddItemToObject(item, "valide", f_prod[i]->VALIDE ? cJSON_CreateTrue() : cJSON_CreateFalse());
         cJSON_AddItemToObject(item, "supprimer", f_prod[i]->SUPPRIMER ? cJSON_CreateTrue() : cJSON_CreateFalse());
         cJSON_AddItemToObject(item, "ident", cJSON_CreateString(f_prod[i]->IDENTIFIANT));
         cJSON_AddItemToObject(item, "typeprod", cJSON_CreateString(f_prod[i]->TYPEPROD));

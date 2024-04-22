@@ -90,6 +90,29 @@ cJSON *POST_publie(int* status, REQUEST* Rqst)
       return handler_gen_ERR_NOEXISTS_ARGUMENTS(root, status, "idMs");
     u++;
   }
+
+  CheckArrayExistance("externes")
+  int nExterne = cJSON_GetArraySize(arg);
+  cJSON *Externe[nExterne];
+  u = 0;
+  cJSON_ArrayForEach(i, arg)
+  {
+    if(!cJSON_IsArray(i))
+      return handler_gen_ERR_INVALID_ARG(root, status, "externes Element", "Must be an Array of String Arrays");
+    int n = cJSON_GetArraySize(i);
+    if(n != 2)
+      return handler_gen_ERR_INVALID_ARG(root, status, "externes Element", "Must be an Array of String Arrays format: [ [nom, prenom], ... ]");
+    cJSON *f;
+    if(n == 0)
+      break;
+    cJSON_ArrayForEach(f, i)
+    {
+      if(!cJSON_IsString(f))
+        return handler_gen_ERR_INVALID_ARG(root, status, "externs Element", "Must be an Integer Array");
+    }
+    Externe[u] = i;
+    u++;
+  }
   
   CheckStringExistance("typeProd")
   char* Type = cJSON_GetStringValue(arg);
@@ -199,8 +222,44 @@ cJSON *POST_publie(int* status, REQUEST* Rqst)
   else if(!strcmp(Type, "ouvrage"))
     re = db_pg_new_ouvrage(re64, intitule, edition, lieu, volume, Date1, npages);
   CheckDBReturn(re)
+  
+  int *idPers = calloc(nExterne + nArray, sizeof(int));
+  u = 0;
+  for(int i =0 ; i < nArray ; i++) {
+    idPers[u] = idMs[u];
+    u++;
+  }
 
-  re = db_pg_new_publie_membres(nArray, idMs, re64);
+  for(int i = 0; i < nExterne ; i++) {
+    char * nom = Externe[i]->child->valuestring;
+    char * prenom = Externe[i]->child->next->valuestring;
+    
+    int n = 0;
+    PERSONNE **nl = NULL;
+    int id = 0;
+
+    int re = db_pg_get_externe(
+      &n, 
+      &nl, 
+      NULL,
+      -1, 
+      nom, 
+      prenom
+    );
+
+    if(n != 1) {
+      if(nl != NULL)
+        free(nl);
+      id = db_pg_new_externe(nom, prenom); 
+    } else {
+      id = nl[0]->ID;
+    }
+     
+    idPers[u] = id;
+    u++;
+  }
+
+  re = db_pg_new_publie_membres(nArray + nExterne, idPers, re64);
   CheckDBReturn(re)
   
   return root;
