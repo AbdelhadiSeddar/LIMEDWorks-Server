@@ -95,12 +95,15 @@ LIMEDWorks API-Server can be Run as a Service or from the binary directly, it is
 the binary was copied into a path that is usually present in the `PATH` variable 
 so it would be callable with:
 ```bash
-  LWAS
+  LWAS <arguments>
 ```
 or 
 ```bash
-  lwas
+  lwas <arguments>
 ```
+*   Possible Arguments
+     *   `--debug` `-d`  Allows the API Server to be run at Debug mode. meaning all authentification system will be down.
+
 ### Configuring the server
 The configuration is written in json format.
 *  Variables
