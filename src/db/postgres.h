@@ -518,7 +518,7 @@ CREATE TABLE IF NOT EXISTS public.\"Admin\"\
 (\
     \"idA\" serial NOT NULL,\
     \"emailA\" character varying(70) COLLATE pg_catalog.\"default\" NOT NULL,\
-    \"mdpsA\" character varying(25) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"mdpsA\" character varying(32) COLLATE pg_catalog.\"default\" NOT NULL,\
     CONSTRAINT \"Admin_pkey\" PRIMARY KEY (\"idA\")\
 );\
 \
@@ -549,10 +549,10 @@ CREATE TABLE IF NOT EXISTS public.\"Communication\"\
 CREATE TABLE IF NOT EXISTS public.\"Equipe\"\
 (\
     \"numEqp\" integer NOT NULL,\
-    \"intituleEqp\" character varying(50) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"intituleEqp\" character varying(150) COLLATE pg_catalog.\"default\" NOT NULL,\
     \"chefEqp\" integer NOT NULL,\
     acronyme character varying(12) COLLATE pg_catalog.\"default\" NOT NULL,\
-    domaine character varying(30) COLLATE pg_catalog.\"default\" NOT NULL,\
+    domaine character varying(50) COLLATE pg_catalog.\"default\" NOT NULL,\
     CONSTRAINT un_eqp PRIMARY KEY (\"numEqp\")\
 );\
 \
@@ -566,7 +566,7 @@ CREATE TABLE IF NOT EXISTS public.\"Personne\"\
     grade character varying(30) COLLATE pg_catalog.\"default\",\
     valide boolean DEFAULT false,\
     \"emailM\" character varying(70) COLLATE pg_catalog.\"default\",\
-    \"mdpsM\" character varying(25) COLLATE pg_catalog.\"default\",\
+    \"mdpsM\" character varying(32) COLLATE pg_catalog.\"default\",\
     CONSTRAINT \"Membre_pkey\" PRIMARY KEY (\"idPers\", \"numEqp\"),\
     CONSTRAINT un_mem UNIQUE (\"idPers\")\
 );\
@@ -586,7 +586,7 @@ CREATE TABLE IF NOT EXISTS public.\"Ouvrage\"\
 CREATE TABLE IF NOT EXISTS public.\"Production\"\
 (\
     \"idProd\" bigserial NOT NULL,\
-    identifiant character varying(50) COLLATE pg_catalog.\"default\" NOT NULL,\
+    identifiant character varying(150) COLLATE pg_catalog.\"default\" NOT NULL,\
     supprime boolean NOT NULL,\
     typeprod character varying(50) COLLATE pg_catalog.\"default\" NOT NULL,\
     CONSTRAINT un_prod PRIMARY KEY (\"idProd\")\
