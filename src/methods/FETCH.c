@@ -106,7 +106,7 @@ cJSON* FETCH_membre(int *status, REQUEST *Rqst)
   cJSON* arg;
   char* expected;
 
-  int id = -1, numEqp = -1 , valide = -1;
+  int id = -1, nids = -1, numEqp = -1 , valide = -1;
   char *nomM = NULL, *prenomM = NULL, *grade= NULL, *emailM = NULL;
 
   if(Rqst-> BODY)
@@ -114,6 +114,7 @@ cJSON* FETCH_membre(int *status, REQUEST *Rqst)
     /// TODO: Make it an Array
     $$CheckNumberExistance("idM")
       id = cJSON_GetNumberValue(arg);
+      nids ++;
     $$End
     $$CheckNumberExistance("numEqp")
       numEqp = cJSON_GetNumberValue(arg);
@@ -138,7 +139,7 @@ cJSON* FETCH_membre(int *status, REQUEST *Rqst)
   int n;
   PERSONNE **list;
   int ids[] = { id };
-  int re = db_pg_get_membre(&n, &list, ids, 1, valide, numEqp, nomM, prenomM, grade, emailM, NULL);
+  int re = db_pg_get_membre(&n, &list, ids, nids, valide, numEqp, nomM, prenomM, grade, emailM, NULL);
   CheckDBReturn(re)
 
   cJSON* arr = cJSON_CreateArray();

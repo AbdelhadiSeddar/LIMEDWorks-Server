@@ -2162,9 +2162,11 @@ int db_pg_get_personne(
 
   int arg1;
   int * nums2;
+  int prev = 0;
   if(nPersonnes >= 1)
   {
     totlen += strlen("\"idPers\"") + nPersonnes > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nPersonnes : strlen("= $NNNNNN");
+    prev = totlen;
     if(nPersonnes == 1)
     {
       bzero(arg, 32 * sizeof(char));
@@ -2189,16 +2191,17 @@ int db_pg_get_personne(
   if(Valide > -1)
   {
     totlen += strlen("\"valide\"=FALSE ");
+    prev = totlen;
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"valide\"=%s ", mult ? " AND " : "", !!Valide ? "TRUE" : "FALSE");
+    snprintf(arg, 32, "%s\"valide\"=%s ", prev | mult ? " AND " : "", !!Valide ? "TRUE" : "FALSE");
     strncat(cond, arg, 32); 
   }
 
   if(Nom != NULL)
   {
-    totlen = strlen("\"nomPers\"=$NN") + (mult ? 5 : 0);
+    totlen = strlen("\"nomPers\"=$NN") + (prev ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"nomPers\"=$%d", mult ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"nomPers\"=$%d", prev ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -2209,9 +2212,9 @@ int db_pg_get_personne(
   }
   if(Prenom != NULL)
   {
-    totlen+= strlen("\"prenomPers\"=$NN") + (mult ? 5 : 0);
+    totlen+= strlen("\"prenomPers\"=$NN") + (prev | mult ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"prenomPers\"=$%d", mult ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"prenomPers\"=$%d", prev | mult ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -2223,9 +2226,9 @@ int db_pg_get_personne(
   }
   if(Grade != NULL)
   {
-    totlen += strlen("\"grade\"=$NN") + (mult ? 5 : 0);
+    totlen += strlen("\"grade\"=$NN") + (prev | mult ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"grade\"=$%d", mult ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"grade\"=$%d", prev | mult ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -2236,9 +2239,9 @@ int db_pg_get_personne(
   }
   if(Email != NULL)
   {
-    totlen += strlen("\"emailM\"=$NN") + (mult ? 5 : 0);
+    totlen += strlen("\"emailM\"=$NN") + (prev | mult ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"emailM\"=$%d", mult ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"emailM\"=$%d", prev | mult ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -2249,9 +2252,9 @@ int db_pg_get_personne(
   }
    if(Mdps != NULL)
   {
-    totlen += strlen("\"mdpsM\"=$NN") + (mult ? 5 : 0); 
+    totlen += strlen("\"mdpsM\"=$NN") + (prev | mult ? 5 : 0); 
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"mdpsM\"=$%d", mult ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"mdpsM\"=$%d", prev | mult ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -2260,15 +2263,13 @@ int db_pg_get_personne(
     form[mult] = __DB_PG_FORMAT_STRING;
     mult++;
   }
-  if(typepers == NULL)
+  if(typepers != NULL)
   {
-    typepers = "membre";
-  }
-
-  totlen += strlen("%s\"typePers\"='externe'") + (totlen ? 5 : 0);
-  bzero(arg, 32 * sizeof(char));
-  snprintf(arg, 32, "%s\"typePers\"='%s'", totlen ? " AND " : "", typepers);
-  strncat(cond, arg, 32);
+    totlen += strlen("%s\"typePers\"='externe'") + (prev | mult ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"typePers\"='%s'", prev | mult ? " AND " : "", typepers);
+    strncat(cond, arg, 32);
+  } 
   
   len = strlen(__DB_PG_QUERY_GET_TYPE_VAR) + totlen + 15 + 5;
   char *Query = calloc(len, sizeof(char));
@@ -2653,18 +2654,19 @@ int db_pg_get_production(
       }
     }
   }
+  int prev = 0;
   if(Supprimer > -1)
   {
-    totlen += strlen("\"supprime\"=FALSE ")+(mult ? 5 : 0);
+    prev = (totlen += strlen("\"supprime\"=FALSE ")+(mult ? 5 : 0));
     bzero(arg, 32 * sizeof(char));
     snprintf(arg, 32, "%s\"supprime\"=%s", mult ? " AND " : "",!!Supprimer ? "TRUE" : "FALSE");
     strncat(cond, arg, 32); 
   }
   if(TypeProduction != NULL)
   {
-    totlen += strlen("\"typeprod\"=$NN") +(mult ? 5 : 0);
+    totlen += strlen("\"typeprod\"=$NN") +(prev | mult ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"typeprod\"=$%d", mult ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"typeprod\"=$%d", prev | mult ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -3553,9 +3555,9 @@ int db_pg_get_publication(
   }
   if(TitrePublication != NULL)
   {
-    totlen += strlen("\"titrePub+\"=$NN") +(mult ? 5 : 0);
+    totlen += strlen("\"titrePub\"=$NN") +(mult ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\".\"=$%d", mult ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"titrePub\"=$%d", mult ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
