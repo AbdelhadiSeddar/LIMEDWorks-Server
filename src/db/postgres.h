@@ -519,7 +519,7 @@ CREATE TABLE IF NOT EXISTS public.\"Admin\"\
 (\
     \"idA\" serial NOT NULL,\
     \"emailA\" character varying(70) COLLATE pg_catalog.\"default\" NOT NULL,\
-    \"mdpsA\" character varying(32) COLLATE pg_catalog.\"default\" NOT NULL,\
+    \"mdpsA\" character varying(35) COLLATE pg_catalog.\"default\" NOT NULL,\
     CONSTRAINT \"Admin_pkey\" PRIMARY KEY (\"idA\")\
 );\
 \
@@ -567,7 +567,7 @@ CREATE TABLE IF NOT EXISTS public.\"Personne\"\
     grade character varying(30) COLLATE pg_catalog.\"default\",\
     valide boolean DEFAULT false,\
     \"emailM\" character varying(70) COLLATE pg_catalog.\"default\",\
-    \"mdpsM\" character varying(32) COLLATE pg_catalog.\"default\",\
+    \"mdpsM\" character varying(35) COLLATE pg_catalog.\"default\",\
     CONSTRAINT \"Membre_pkey\" PRIMARY KEY (\"idPers\", \"numEqp\"),\
     CONSTRAINT un_mem UNIQUE (\"idPers\")\
 );\
