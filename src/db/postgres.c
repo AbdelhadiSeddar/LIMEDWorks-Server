@@ -1963,7 +1963,8 @@ int db_pg_chck_publie(
 int db_pg_get_equipes(
   int* nReturns,
   EQUIPE*** Returns,
-  int NumEqp,
+  int*        NumEqp,
+  int         nEquipes,
   const char* IntituleEquipe,
   int chefEqp,
   const char* Acronym,
@@ -1976,32 +1977,49 @@ int db_pg_get_equipes(
     if(r != 1)
       return !r ? -4 : r;
   }
-  if(NumEqp >= -1)
+  if(nEquipes == 1)
   {
-    int r = db_pg_chck_equipe(NumEqp, NULL, -1, NULL, NULL);
+    int r = db_pg_chck_equipe(NumEqp[0], NULL, -1, NULL, NULL);
     if(r != 1)
       return !r ? -4 : r;
   }
   __DB_PG_CONN_INIS
-  __DB_PG_TABLES_INIS(5)
-  char cond[32 * 5]; bzero(cond, 32*5);
-  char arg[32];
+  __DB_PG_TABLES_INIS(5 + (nEquipes < 0 ? 0 : nEquipes))
+  char cond[128 * 5 + (nEquipes < 0 ? 0 : nEquipes)]; bzero(cond, 128*5 + (nEquipes < 0 ? 0 : nEquipes));
+  char arg[128];
   int mult = 0;
   int len, totlen = 0;
 
-  int arg2;
-  if(NumEqp >= -1)
+  int arg2, *nums2;
+  if(nEquipes >= 1)
   {
-    totlen += strlen("\"numEqp\"=$NN");
-    bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "\"numEqp\"=%d", NumEqp);
-    strncat(cond, arg, 32);
+    totlen += strlen("\"numEqp\"") + nEquipes > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nEquipes : strlen("= $NNNNNN");
+    if(nEquipes == 1)
+    {
+      bzero(arg, 128 * sizeof(char));
+      snprintf(arg, 128, "\"numEqp\"=%d", NumEqp[0]);
+      strncat(cond, arg, 128);
+    }
+    else {
+      bzero(arg, 128 * sizeof(char));
+      snprintf(arg, 128, "\"numEqp\" IN (");
+      strncat(cond, arg, 128);
+      nums2 = calloc(nEquipes, sizeof(int));
+      for(int i  = 0 ; i < nEquipes ; i++)
+      {
+        bzero(arg, 128 * sizeof(char));
+        snprintf(arg, 128, "%s%d", i == 0 ? "": ", ", NumEqp[i]);
+        strncat(cond, arg, 128); 
+      }
+      strcat(cond, ")");
+    }
   }
+    int prev = totlen; 
   if(IntituleEquipe != NULL)
   {
-    totlen += strlen("\"intituleEqp\"=$NN") + (totlen  ? 5 : 0);
+    totlen += strlen("\"intituleEqp\"=$NN") + (prev  ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"intituleEqp\"=$%d", totlen ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"intituleEqp\"=$%d", prev ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -2012,9 +2030,9 @@ int db_pg_get_equipes(
   }
   if(chefEqp > 1)
   {
-    totlen += strlen("\"chefEqp\"=$NN") + (totlen  ? 5 : 0);
+    totlen += strlen("\"chefEqp\"=$NN") + (prev | mult  ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"chefEqp\"=$%d", totlen ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"chefEqp\"=$%d", prev | mult ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_INT;
@@ -2026,9 +2044,9 @@ int db_pg_get_equipes(
   }
   if(Acronym != NULL)
   {
-    totlen += strlen("\"acronyme\"=$NN") + (totlen  ? 5 : 0);
+    totlen += strlen("\"acronyme\"=$NN") + (prev | mult  ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"acronyme\"=$%d", totlen  ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"acronyme\"=$%d", prev | mult  ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -2039,9 +2057,9 @@ int db_pg_get_equipes(
   }
   if(Domaine != NULL)
   {
-    totlen += strlen("\"domaine\"=$NN") + (totlen  ? 5 : 0);
+    totlen += strlen("\"domaine\"=$NN") + (prev | mult  ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"domaine\"=$%d", totlen  ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"domaine\"=$%d", prev | mult  ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -2051,13 +2069,13 @@ int db_pg_get_equipes(
     mult++;
   }
 
-  if(!mult)
+  if(!(prev | mult))
   {
     totlen += 5;
     strcat(cond, "TRUE ");
   }
   
-  len = strlen(__DB_PG_QUERY_GET_TYPE_VAR) + totlen + 2;
+  len = strlen(__DB_PG_QUERY_GET_TYPE_VAR) + totlen + 10;
   char *Query = calloc(len, sizeof(char));
   snprintf(Query, len, __DB_PG_QUERY_GET_TYPE_VAR, "Equipe", cond, "numEqp");
   

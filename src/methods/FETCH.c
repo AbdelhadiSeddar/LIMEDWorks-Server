@@ -42,13 +42,25 @@ cJSON *FETCH_equipe(int *status, REQUEST *Rqst)
   cJSON *arg;
   char *expected;
 
-  int numEqp = -2 , ChefEqp = -1;
+  int *numEqp = NULL, nNumEqp = -1, ChefEqp = -1;
   char* intitule = NULL, *acronym = NULL, *domaine = NULL;
 
   if(Rqst ->BODY != NULL) {
-    $$CheckNumberExistance("numEqp")
-      numEqp = cJSON_GetNumberValue(arg);
-    $$End
+    $$CheckArrayExistance("numEqp")
+    {
+      cJSON *i;
+      int u = 0;
+      numEqp = calloc(cJSON_GetArraySize(arg), sizeof(int));
+      cJSON_ArrayForEach(i, arg) 
+      {
+        if(!cJSON_IsNumber(i))
+          continue;
+        numEqp[u] = cJSON_GetNumberValue(i);
+        u++;
+      }
+      nNumEqp = u;
+    }  
+    $$End 
     $$CheckNumberExistance("chefEqp")
       ChefEqp = cJSON_GetNumberValue(arg);
     $$End
@@ -65,7 +77,7 @@ cJSON *FETCH_equipe(int *status, REQUEST *Rqst)
   int nEQPS;
   EQUIPE **EQPS;
 
-  int re = db_pg_get_equipes(&nEQPS, &EQPS, numEqp, intitule, ChefEqp, acronym, domaine);
+  int re = db_pg_get_equipes(&nEQPS, &EQPS, numEqp, nNumEqp, intitule, ChefEqp, acronym, domaine);
   CheckDBReturn(re)
 
   cJSON * arr = cJSON_CreateArray();

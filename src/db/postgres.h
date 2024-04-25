@@ -200,7 +200,8 @@ extern int db_pg_chck_publie(
 extern int db_pg_get_equipes(
   int*        nReturns,
   EQUIPE***   Returns,
-  int         NumEqp,
+  int*        NumEqp,
+  int         nEquipes,
   const char* IntituleEquipe,
   int         chefEqp,
   const char* Acronym,
@@ -262,54 +263,54 @@ extern int db_pg_get_production(
   const char*   TypeProduction
 );
 extern int db_pg_get_chapitre(
-  int* nReturns,
+  int*        nReturns,
 	CHAPITRE*** Returns,
-	int64_t *IDProductions,
-  int nProductions,
+	int64_t*    IDProductions,
+  int         nProductions,
   const char* IntituleChapitre,
   const char* EditionChapitre,
   const char* LieuPublication,
   const char* Volume, 
-  int64_t DatePublicationDeb,
-  int64_t DatePublicationFin,
+  int64_t     DatePublicationDeb,
+  int64_t     DatePublicationFin,
   const char* IntervalPages
 );
 extern int db_pg_get_communication(
-  int* nReturns,
-  COMMUNICATION*** Returns,
-  int64_t *IDProductions,
-  int nProductions,
-  const char* TitreCommunication,
-  const char* TitreManifestation,
-  int64_t DateDebut,
-  int64_t DateFin,
-  const char* LieuCommunication,
-  const char* TypeCommunication
+  int*              nReturns,
+  COMMUNICATION***  Returns,
+  int64_t *         IDProductions,
+  int               nProductions,
+  const char*       TitreCommunication,
+  const char*       TitreManifestation,
+  int64_t           DateDebut,
+  int64_t           DateFin,
+  const char*       LieuCommunication,
+  const char*       TypeCommunication
 );
 extern int db_pg_get_ouvrage(
-  int* nReturns,
-  OUVRAGE*** Returns,
-  int64_t *IDProductions,
-  int nProductions,
+  int*        nReturns,
+  OUVRAGE***  Returns,
+  int64_t*    IDProductions,
+  int         nProductions,
   const char* IntituleOuvrage,
   const char* EditionOuvrage,
   const char* LieuPublication,
   const char* Volume,
-  int64_t DatePublication,
-  int NbrPages
+  int64_t     DatePublication,
+  int         NbrPages
 );
 extern int db_pg_get_publication(
-  int* nReturns,
-  PUBLICATION*** Returns,
-  int64_t* IDProductions,
-  int nProductions,
-  const char* TitrePublication,
-  const char* TitreJournal,
-  const char* VolumePublication,
-  const char* NumeroPage,
-  const char* IntervalPagesPub,
-  int64_t Date,
-  const char* Type 
+  int*            nReturns,
+  PUBLICATION***  Returns,
+  int64_t*        IDProductions,
+  int             nProductions,
+  const char*     TitrePublication,
+  const char*     TitreJournal,
+  const char*     VolumePublication,
+  const char*     NumeroPage,
+  const char*     IntervalPagesPub,
+  int64_t         Date,
+  const char*     Type 
 );
 #pragma endregion
 
