@@ -694,6 +694,42 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
         int y = 0;
         n = 0;
         PERSONNE ** nl = NULL;
+        re = db_pg_get_membre(
+            &n, 
+            &nl, 
+            f_publie_users[u], 
+            nf_publie, 
+            -2, 
+            -2, 
+            NULL, 
+            NULL, 
+            NULL, 
+            NULL, 
+            NULL
+          );
+        CheckDBReturn(re)
+        while(f_publie_users[u][y] != -1) { 
+          int externe = 0;
+          for(int f = 0; f < n ; f++) {
+            if(f_publie_users[u][y] == nl[f]->ID) {
+              cJSON *t = cJSON_CreateArray();
+              cJSON_AddItemToArray(t, cJSON_CreateString(nl[0]->NOM));
+              cJSON_AddItemToArray(t, cJSON_CreateString(nl[0]->PRENOM));
+              cJSON_AddItemToArray(arr, t);
+              y++;
+              externe = 1;
+              break;
+            }
+          }
+          if(externe)
+            continue;
+
+          cJSON_AddItemToArray(arr, cJSON_CreateNumber(f_publie_users[u][y]));
+          y++;
+        }
+        n = 0;
+        free(nl);
+        nl = NULL;
         re = db_pg_get_externe(&n, &nl, f_publie_users[u], nf_publie, NULL, NULL);
         CheckDBReturn(re)
         while(f_publie_users[u][y] != -1) { 
@@ -747,7 +783,7 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
           cJSON_AddItemToObject(item, "volumePub", cJSON_CreateString(((PUBLICATION *)ltype[j])->VOLUME));
           cJSON_AddItemToObject(item, "intervalPagesPub", cJSON_CreateString(((PUBLICATION *)ltype[j])->INTERVALPAGES));
           cJSON_AddItemToObject(item, "datePub", cJSON_CreateString((convert_time(((PUBLICATION *)ltype[j])->DATE))));
-          cJSON_AddItemToObject(item, "dateChap", cJSON_CreateString(((PUBLICATION *)ltype[j])->TYPE));
+          cJSON_AddItemToObject(item, "typePub", cJSON_CreateString(((PUBLICATION *)ltype[j])->TYPE));
         }
         else if(!strcmp(f_prod[i]->TYPEPROD, "ouvrage"))
         {

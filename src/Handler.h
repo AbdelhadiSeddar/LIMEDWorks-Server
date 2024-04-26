@@ -116,9 +116,9 @@ if(!cJSON_IsArray(arg)) \
 
 #define CheckDBReturn(re) \
   switch (re) { \
-    case -3: \
+    case -3:\
       return handler_gen_ERR_DB_QUERY_FAIL(root, status); \
-    case -1: \
+    case -1:\
       return handler_gen_ERR_DB_CON_GET_FAIL(root, status); \
     case 0: \
       return handler_gen_ERR_DB_UNHANDLED(root, status); \

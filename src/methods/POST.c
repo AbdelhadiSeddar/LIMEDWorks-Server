@@ -218,7 +218,7 @@ cJSON *POST_publie(int* status, REQUEST* Rqst)
   else if(!strcmp(Type, "communication"))
     re = db_pg_new_communication(re64, titre1, titre2, Date1, Date2, lieu, type);
   else if(!strcmp(Type, "publication"))
-    re = db_pg_new_publication(re64, titre1, titre2, volume, numPage, interval1, Date1, Type);
+    re = db_pg_new_publication(re64, titre1, titre2, volume, numPage, interval1, Date1, type);
   else if(!strcmp(Type, "ouvrage"))
     re = db_pg_new_ouvrage(re64, intitule, edition, lieu, volume, Date1, npages);
   CheckDBReturn(re)
