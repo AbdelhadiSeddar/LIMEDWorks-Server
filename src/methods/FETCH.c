@@ -171,7 +171,7 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
   char* expected;
 
   PUBLIE ** f_publie = NULL; int nf_publie = 0;
-  int ** f_publie_users = NULL; 
+  int ** f_publie_users = NULL,  *nf_publie_users = NULL; 
   PRODUCTION **f_prod = NULL; int nf_prod = 0;
     
   int supprimer = -1, nProds = 0, nidMs = 0, nIdents = 0;
@@ -636,6 +636,7 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
   {
     f_publie = calloc(sizeof(PUBLIE *), nf_prod);
     f_publie_users = calloc(sizeof(int*), nf_prod);
+    nf_publie_users = calloc(sizeof(int), nf_prod);
     nf_publie = 0;
     
     for (int i = 0; i < nf_prod; i++) {
@@ -658,17 +659,14 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
             if(f_prod[i]->ID == lpublie[j]->IDProduction)
               occ++;
           }
-          occ++;
           f_publie_users[nf_publie] = calloc(sizeof(int), occ);
+          nf_publie_users[nf_publie] = 0;
           int y = 0;
           for(int j = 0; j < nlpublie ; j ++) {
             if(f_prod[i]->ID == lpublie[j]->IDProduction ) {
               f_publie_users[nf_publie][y] = lpublie[j]->IDPersonne;
+              nf_publie_users[nf_publie]++;
               y++;
-            }
-            if(y == (occ -1)) {
-              f_publie_users[nf_publie][y] = -1;
-              break;
             }
           }
           nf_publie++;
@@ -708,48 +706,40 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
             NULL
           );
         CheckDBReturn(re)
-        while(f_publie_users[u][y] != -1) { 
-          int externe = 0;
+        for(int x = 0; x < nf_publie_users[u] ; x++ ) {
+          int insert = 0;
           for(int f = 0; f < n ; f++) {
-            if(f_publie_users[u][y] == nl[f]->ID) {
+            if(f_publie_users[u][x] == nl[f]->ID) {
               cJSON *t = cJSON_CreateArray();
-              cJSON_AddItemToArray(t, cJSON_CreateString(nl[0]->NOM));
-              cJSON_AddItemToArray(t, cJSON_CreateString(nl[0]->PRENOM));
+              cJSON_AddItemToArray(t, cJSON_CreateNumber(nl[f]->ID));
+              cJSON_AddItemToArray(t, cJSON_CreateString(nl[f]->NOM));
+              cJSON_AddItemToArray(t, cJSON_CreateString(nl[f]->PRENOM));
               cJSON_AddItemToArray(arr, t);
-              y++;
-              externe = 1;
+              insert = 1;
               break;
             }
           }
-          if(externe)
+          if(insert)
             continue;
-
-          cJSON_AddItemToArray(arr, cJSON_CreateNumber(f_publie_users[u][y]));
-          y++;
         }
         n = 0;
-        free(nl);
         nl = NULL;
-        re = db_pg_get_externe(&n, &nl, f_publie_users[u], nf_publie, NULL, NULL);
+        re = db_pg_get_externe(&n, &nl, f_publie_users[u], nf_publie_users[u], NULL, NULL);
         CheckDBReturn(re)
-        while(f_publie_users[u][y] != -1) { 
-          int externe = 0;
-          for(int f = 0; f < n ; f++) {
-            if(f_publie_users[u][y] == nl[f]->ID) {
+        for(int x = 0; x < nf_publie_users[u] ; x++ ) {
+          int insert =0;
+          for(int f = 0; f < n; f++) {
+            if(f_publie_users[u][x] == nl[f]->ID) {
               cJSON *t = cJSON_CreateArray();
-              cJSON_AddItemToArray(t, cJSON_CreateString(nl[0]->NOM));
-              cJSON_AddItemToArray(t, cJSON_CreateString(nl[0]->PRENOM));
+              cJSON_AddItemToArray(t, cJSON_CreateString(nl[f]->NOM));
+              cJSON_AddItemToArray(t, cJSON_CreateString(nl[f]->PRENOM));
               cJSON_AddItemToArray(extern_arr, t);
-              y++;
-              externe = 1;
+              insert += 1;
               break;
             }
           }
-          if(externe)
+          if(insert == 1)
             continue;
-
-          cJSON_AddItemToArray(arr, cJSON_CreateNumber(f_publie_users[u][y]));
-          y++;
         }
         cJSON_AddItemToObject(item, "idMs", arr);
         cJSON_AddItemToObject(item, "externe", extern_arr);
