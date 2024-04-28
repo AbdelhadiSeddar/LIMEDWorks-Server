@@ -1,0 +1,284 @@
+#include "UPDATE.h"
+#include "../db/postgres.h"
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+cJSON *UPDATE_equipe(int *status, REQUEST *Rqst)
+{
+  cJSON *root = handler_generateValidationJSON();
+  cJSON *arg;
+  char *expected;
+
+  int numEqp = -2, nNumEqp = -1, ChefEqp = -1;
+  char* intitule = NULL, *acronym = NULL, *domaine = NULL;
+
+  if(Rqst ->BODY != NULL) {
+     $$CheckNumberExistance("numEqp")
+      numEqp = cJSON_GetNumberValue(arg);
+    $$End
+    $$CheckNumberExistance("NewnumEqp")
+      nNumEqp = cJSON_GetNumberValue(arg);
+    $$End
+    $$CheckNumberExistance("chefEqp")
+      ChefEqp = cJSON_GetNumberValue(arg);
+    $$End
+    $$CheckStringExistance("intituleEqp")
+      intitule = cJSON_GetStringValue(arg);
+    $$End
+    $$CheckStringExistance("acronyme")
+      acronym = cJSON_GetStringValue(arg);
+    $$End
+    $$CheckStringExistance("domaine")
+      domaine = cJSON_GetStringValue(arg);
+    $$End
+  }
+  
+  int re = db_pg_updt_equipe(
+    numEqp, 
+    nNumEqp, 
+    intitule, 
+    ChefEqp, 
+    acronym, 
+    domaine
+  );
+  CheckDBReturn(re)
+  return root;
+}
+
+cJSON* UPDATE_membre(int *status, REQUEST *Rqst)
+{
+  cJSON* root = handler_generateValidationJSON();
+  cJSON* arg;
+  char* expected;
+
+  int id = -1, numEqp = -1 , valide = -1;
+  char *nomM = NULL, *prenomM = NULL, *grade= NULL, *emailM = NULL, *nmdps = NULL;
+
+  if(Rqst-> BODY)
+  {
+    $$CheckNumberExistance("idM")
+      id = cJSON_GetNumberValue(arg);
+    $$End
+    $$CheckNumberExistance("numEqp")
+      numEqp = cJSON_GetNumberValue(arg);
+    $$End
+    $$CheckBooleanExistance("valide")
+      valide = cJSON_IsTrue(arg);
+    $$End
+    $$CheckStringExistance("nomM");
+      nomM = cJSON_GetStringValue(arg);
+    $$End
+    $$CheckStringExistance("prenomM")
+      prenomM = cJSON_GetStringValue(arg);
+    $$End
+    $$CheckStringExistance("grade")
+      grade = cJSON_GetStringValue(arg);
+    $$End
+    $$CheckStringExistance("emailM")
+      emailM = cJSON_GetStringValue(arg);
+    $$End
+    $$CheckStringExistance("NewMdps")
+      nmdps = cJSON_GetStringValue(arg);
+    $$End
+  }
+
+  int re = db_pg_updt_membre(id, valide, numEqp, nomM, prenomM, grade, emailM, nmdps);
+  CheckDBReturn(re)
+
+  return root;
+}
+
+cJSON *UPDATE_publie(int *status, REQUEST *Rqst)
+{
+  cJSON* root = handler_generateValidationJSON();
+  cJSON* arg;
+  char* expected;
+
+    
+  int supprimer = -1, nProds = 0, nidMs = 0, nIdents = 0;
+  int64_t idProd = 0;
+  int *idMs = NULL;
+  char *ident = NULL, *typep = NULL;
+  
+  char *intitule = NULL, *edition = NULL, *lieu = NULL, *volume = NULL, *interval1 = NULL;
+  char *interval2 = NULL, *numPage = NULL, *identifiant = NULL;
+  char *titre1 = NULL, *titre2 = NULL, *type = NULL;
+  int64_t Date1 = -1, Date2 = -1;
+  int npages = 0;
+
+  if(Rqst->BODY)
+  {
+    $$CheckBooleanExistance("supprimer")
+      supprimer = cJSON_IsTrue(arg);
+    $$End
+    
+    CheckArrayExistance("idProd")
+    idProd = strtoll(cJSON_GetStringValue(arg), NULL, 10);
+
+    $$CheckStringExistance("ident")
+      ident = cJSON_GetStringValue(arg);
+    $$End
+    $$CheckStringExistance("typeProd")
+      typep = cJSON_GetStringValue(arg);
+      if(!strcmp(typep, "chapitre"))
+      {
+        $$CheckStringExistance("intituleChap")
+        intitule = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("editionChap")
+        edition = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("lieuPublicationChap")
+        lieu = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("volumeChap")
+        volume = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("datePublicationChap")
+        Date1 = parse_time(cJSON_GetStringValue(arg));
+        $$End
+        $$CheckStringExistance("intervalPagesChap")
+        interval1 = cJSON_GetStringValue(arg);
+        $$End
+      }
+      else if(!strcmp(typep, "communication"))
+      {
+        $$CheckStringExistance("titreCom")
+        titre1 = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("titreManifestation")
+        titre2 = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("dateComDeb")
+        Date1 = parse_time(cJSON_GetStringValue(arg));
+        $$End
+        $$CheckStringExistance("dateComFin")
+        Date2 = parse_time(cJSON_GetStringValue(arg));
+        $$End
+        $$CheckStringExistance("lieu")
+        lieu = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("typeCom")
+        typep = cJSON_GetStringValue(arg);
+        $$End
+      }
+      else if(!strcmp(typep, "publication"))
+      {
+        $$CheckStringExistance("titrePub")
+        titre1 = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("titreJournal")
+        titre2 = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("volumePub")
+        volume = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("intervalPagesPub")
+        interval1 = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("numPage")
+        numPage = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("datePub")
+        Date1 = parse_time(cJSON_GetStringValue(arg));
+        $$End
+        $$CheckStringExistance("typePub")
+        typep = cJSON_GetStringValue(arg);
+        $$End
+      }
+      else if(!strcmp(typep, "ouvrage"))
+      {
+        $$CheckStringExistance("intituleOuv")
+        intitule = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("editionOuv")
+        edition = cJSON_GetStringValue(arg);
+        $$End 
+        $$CheckStringExistance("lieuOuv") 
+        lieu = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("volumeOuv")
+        volume = cJSON_GetStringValue(arg);
+        $$End
+        $$CheckStringExistance("datePublicationOuv")
+        Date1 = strtoll(cJSON_GetStringValue(arg), NULL, 10);
+        $$End
+        $$CheckNumberExistance("nbrPages")
+        npages = cJSON_GetNumberValue(arg);
+        $$End
+      }
+      else
+      {
+        return handler_gen_ERR_INVALID_ARG
+        (
+          root,
+          status,
+          "typeProd",
+          "Type Production Must be either {chapitre, communication, publication, ouvrage} or not Mentioned to begin with."
+        );
+      }
+    $$End 
+  }
+
+  char * typeout;
+  int re = db_pg_updt_production(
+    idProd, 
+    supprimer, 
+    ident,
+    (const char **)&typeout);
+  CheckDBReturn(re)
+  if(strcmp(typep, typeout))
+    return handler_gen_ERR_INVALID_ARG(root, status, "typeProd", "type production confusion");
+
+  if(!strcmp(typep, "chapitre")) {
+    re = db_pg_updt_chapitre(
+      idProd, 
+      intitule, 
+      edition, 
+      lieu, 
+      volume, 
+      Date1, 
+      interval1
+    );
+  }
+  else if(!strcmp(typep, "communication")) {
+    re = db_pg_updt_communication(
+      idProd, 
+      titre1, 
+      titre2, 
+      Date1, 
+      Date2, 
+      lieu, 
+      type
+    );
+  }
+  else if(!strcmp(typep, "publication")) {
+    re = db_pg_updt_publication(
+      idProd, 
+      titre1, 
+      titre2, 
+      volume, 
+      numPage, 
+      interval1, 
+      Date1, 
+      type
+    );
+  }
+  else if(!strcmp(typep, "publication")) {
+    re = db_pg_updt_ouvrage(
+      idProd, 
+      interval1, 
+      edition, 
+      lieu, 
+      volume, 
+      Date1, 
+      npages
+    );
+  }
+  else
+    return handler_gen_ERR_INVALID_ARG(root, status, "typeProd", "type production confusion");
+  CheckDBReturn(re)
+
+  return root;
+}

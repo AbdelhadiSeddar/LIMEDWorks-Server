@@ -66,6 +66,8 @@ extern char *convert_time(int64_t i);
 #define ERR_DB_UNHANDLED "ERR_DB_UNHANDLED"
 /// Error: The Query has failed for some reason, Check Logs.
 #define ERR_DB_QUERY_FAIL "ERR_DB_QUERY_FAIL"
+/// Error: The Item to be performed on is not found. Failed.
+#define ERR_DB_NOT_FOUND "ERR_DB_NOT_FOUND"
 
  /// Error: Action Require an auth token
 #define ERR_AUTHTOKEN_NEEDED "ERR_AUTHTOKEN_NEEDED"
