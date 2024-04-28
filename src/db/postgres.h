@@ -313,7 +313,74 @@ extern int db_pg_get_publication(
   const char*     Type 
 );
 #pragma endregion
-
+#pragma region [Updating Values]
+extern int db_pg_updt_equipe(
+  int         NumEqp,
+  int         NewNumEqp,
+  const char* IntituleEquipe,
+  int         chefEqp,
+  const char* Acronym,
+  const char* Domaine
+);
+extern int db_pg_updt_membre(
+    int IDPersonne,
+    int Valide,
+    int NumEqp,
+    const char *Nom,
+    const char *Prenom,
+    const char *Grade,
+    const char *Email,
+    const char *Mdps
+);
+extern int db_pg_updt_externe(
+  int IDPersonne,
+  const char *Nom,
+  const char *Prenom
+);
+extern int db_pg_updt_production(
+  int64_t       IDProduction,
+  int           Supprimer,
+  const char*   Identifiant,
+  const char**  TypeProdOut
+);
+extern int db_pg_updt_chapitre(
+  int64_t     IDProduction,
+  const char* IntituleChapitre,
+  const char* EditionChapitre,
+  const char* LieuPublication,
+  const char* Volume, 
+  int64_t     DatePublication,
+  const char* IntervalPages
+);
+extern int db_pg_updt_communication(
+  int64_t     IDProduction,
+  const char* TitreCommunication,
+  const char* TitreManifestation,
+  int64_t     DateDebut,
+  int64_t     DateFin,
+  const char* LieuCommunication,
+  const char* TypeCommunication
+);
+extern int db_pg_updt_ouvrage(
+  int64_t     IDProduction,
+  const char* IntituleOuvrage,
+  const char* EditionOuvrage,
+  const char* LieuPublication,
+  const char* Volume,
+  int64_t     DatePublication,
+  int         NbrPages
+);
+extern int db_pg_updt_publication(
+  int64_t     IDProduction,
+  const char* TitrePublication,
+  const char* TitreJournal,
+  const char* VolumePublication,
+  const char* NumeroPage,
+  const char* IntervalPagesPub,
+  int64_t     Date,
+  const char* Type 
+);
+#pragma endregion
 #pragma region [Inserting New Values Queries]
 
 #define __DB_PG_QUERY_NEW_MEMBRE \
@@ -509,6 +576,13 @@ END;"
 "SELECT * FROM public.\"%s\" \
  where %s \
  ORDER BY \"%s\" ASC;"
+#pragma endregion
+
+#pragma region [Updating Values Query]
+#define __DB_PG_QUERY_UPDT_TYPE_VAR \
+"UPDATE \"%s\" \
+SET %s \
+WHERE "
 #pragma endregion
 
 #define __DB_PG_QUERY_DEFINE_TABLE \
