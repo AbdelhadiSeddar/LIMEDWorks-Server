@@ -5,6 +5,7 @@
 #include "methods/OPTION.h"
 #include "methods/POST.h"
 #include "methods/FETCH.h"
+#include "methods/UPDATE.h"
 #include "lib/cJSON.h"
 #include "vars.h"
 #include <SNF/hashtable.h>
@@ -536,7 +537,7 @@ void handler_initialize()
 
   /// NOTE: "OPTION" Method will not be handled in the same way as the other methods, 
   /// but handled automatically if detected. so do not add it below !!
-  __HANDLED_METHODS = "GET, POST, FETCH, CHECK, OPTIONS";
+  __HANDLED_METHODS = "GET, POST, FETCH, CHECK, UPDATE, OPTIONS";
   /// Defnition de "GET" ACTIONS 
   M = calloc(1, sizeof(METHOD));
  
@@ -646,6 +647,35 @@ void handler_initialize()
     A ->NEXT = POINTER_A;
     POINTER_A = A;
     
+    M->SUB = POINTER_A;
+  }
+  POINTER_M ->NEXT = M;
+  POINTER_M = M;
+
+  M = calloc(1, sizeof(METHOD));
+  M->NAME = "UPDATE";
+  {    
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "equipe";
+    A->F = UPDATE_equipe;
+    A->auth = 1;
+    A ->NEXT = POINTER_A;
+    POINTER_A = A;
+
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "membre";
+    A->F = UPDATE_membre;
+    A->auth = 1;
+    A ->NEXT = POINTER_A;
+    POINTER_A = A;
+
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "publie";
+    A->F = UPDATE_publie;
+    A->auth = 1;
+    A ->NEXT = POINTER_A;
+    POINTER_A = A;
+     
     M->SUB = POINTER_A;
   }
   POINTER_M ->NEXT = M;
