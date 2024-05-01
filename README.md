@@ -320,9 +320,12 @@ The configuration is written in json format.
 	"auth"# : String, 
 	"idM": String,
 	"numEqp": Number,
-	"valide": Bolean,
+	"valide": Boolean,
+	"supprime": Bolean,
+	"grade": String,
 	"nomM" : String,
-	"prenomM" : String
+	"prenomM" : String,
+	"emailM": String,
 }
 ```
 * `Valid Request Response`: 

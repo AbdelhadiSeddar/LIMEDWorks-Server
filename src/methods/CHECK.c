@@ -1,4 +1,5 @@
 #include "CHECK.h"
+#include "../db/postgres.h"
 #include "../auth.h"
 
 cJSON *CHECK_auth(int *status, REQUEST* Rqst)
@@ -17,18 +18,20 @@ cJSON *CHECK_auth(int *status, REQUEST* Rqst)
   int n = 0;
   PERSONNE ** l = NULL;
 
-  int re = db_pg_get_membre(
+  re = db_pg_get_membre(
     &n, 
     &l, 
     idM, 
     1, 
     -1, 
+    -1,
     -2, 
     NULL, 
     NULL, 
     NULL, 
-    email, 
-    mdps);
+    NULL, 
+    NULL
+  );
   if(!n)
     return handler_gen_ERR_AUTHTOKEN_INVALID(root, status);
   CheckDBReturn(re);
@@ -58,7 +61,7 @@ cJSON *CHECK_mdps(int *status, REQUEST* Rqst)
   CheckStringExistance("mdps")
   char *mdps = cJSON_GetStringValue(arg);
 
-  re = auth_check_passwd(auth, mdps);
+  int re = auth_check_passwd(auth, mdps);
   if (re <= 0)
     return handler_gen_ERR_AUTHTOKEN_INVALID(root, status);
 

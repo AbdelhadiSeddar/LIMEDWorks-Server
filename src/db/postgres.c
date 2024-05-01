@@ -1080,19 +1080,20 @@ int db_pg_chck_equipe(
   char arg[32];
   int mult = 0;
   int len, totlen = 0;
-
+  int prev = 0;
   if(NumEqp >= -1)
   {
     totlen += strlen("\"numEqp\"=$NN");
     bzero(arg, 32 * sizeof(char));
     snprintf(arg, 32, "\"numEqp\"=%d", NumEqp);
     strncat(cond, arg, 32);
+    prev = totlen;
   }
   if(IntituleEquipe != NULL)
   {
-    totlen += strlen("\"intituleEqp\"=$NN") + (totlen > 0  ? 5 : 0);
+    totlen += strlen("\"intituleEqp\"=$NN") + (prev || mult ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"intituleEqp\"=$%d", totlen   ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"intituleEqp\"=$%d", prev || mult ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -1103,16 +1104,18 @@ int db_pg_chck_equipe(
   }
   if(chefEqp > 1)
   {
-    totlen += strlen("\"chefEqp\"=$NN");
+    totlen += strlen("\"chefEqp\"=$NN") + (prev || mult ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"chefEqp\"=%d", totlen  ? " AND " : "", chefEqp);
+    snprintf(arg, 32, "%s\"chefEqp\"=%d", prev || mult ? " AND " : "", chefEqp);
     strncat(cond, arg, 32);
+
+    prev = totlen;
   }
   if(Acronym != NULL)
   {
-    totlen += strlen("\"acronyme\"=$NN") + (totlen  ? 5 : 0);
+    totlen += strlen("\"acronyme\"=$NN") + (prev || mult  ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"acronyme\"=$%d", totlen  ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"acronyme\"=$%d", prev || mult ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -1123,9 +1126,9 @@ int db_pg_chck_equipe(
   }
   if(Domaine != NULL)
   {
-    totlen += strlen("\"domaine\"=$NN") + (totlen  ? 5 : 0);
+    totlen += strlen("\"domaine\"=$NN") + (prev || mult ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"domaine\"=$%d", totlen  ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"domaine\"=$%d", prev || mult ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -2029,9 +2032,9 @@ int db_pg_get_equipes(
   }
   if(chefEqp > 1)
   {
-    totlen += strlen("\"chefEqp\"=$NN") + (prev | mult  ? 5 : 0);
+    totlen += strlen("\"chefEqp\"=$NN") + (prev || mult  ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"chefEqp\"=$%d", prev | mult ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"chefEqp\"=$%d", prev || mult ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
     
     types[mult] = __DB_PG_OID_INT;
@@ -2043,9 +2046,9 @@ int db_pg_get_equipes(
   }
   if(Acronym != NULL)
   {
-    totlen += strlen("\"acronyme\"=$NN") + (prev | mult  ? 5 : 0);
+    totlen += strlen("\"acronyme\"=$NN") + (prev || mult  ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"acronyme\"=$%d", prev | mult  ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"acronyme\"=$%d", prev || mult  ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -2056,9 +2059,9 @@ int db_pg_get_equipes(
   }
   if(Domaine != NULL)
   {
-    totlen += strlen("\"domaine\"=$NN") + (prev | mult  ? 5 : 0);
+    totlen += strlen("\"domaine\"=$NN") + (prev || mult  ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"domaine\"=$%d", prev | mult  ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"domaine\"=$%d", prev || mult  ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -2068,7 +2071,7 @@ int db_pg_get_equipes(
     mult++;
   }
 
-  if(!(prev | mult))
+  if(!(prev || mult))
   {
     totlen += 5;
     strcat(cond, "TRUE ");
@@ -2130,6 +2133,7 @@ int db_pg_get_personne(
     int *IDPersonnes,
     int nPersonnes,
     int Valide,
+    int Supprime,
     int NumEqp,
     const char *Nom,
     const char *Prenom,
@@ -2189,11 +2193,19 @@ int db_pg_get_personne(
   } 
   if(Valide > -1)
   {
-    totlen += strlen("\"valide\"=FALSE ");
-    prev = totlen;
+    totlen += strlen("\"valide\"=FALSE ") + (prev ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"valide\"=%s ", prev | mult ? " AND " : "", !!Valide ? "TRUE" : "FALSE");
+    snprintf(arg, 32, "%s\"valide\"=%s ", prev || mult ? " AND " : "", !!Valide ? "TRUE" : "FALSE");
     strncat(cond, arg, 32); 
+    prev = totlen;
+  }
+  if(Supprime > -1)
+  {
+    totlen += strlen("\"supprimer\"=FALSE ")+ (prev ? 5 : 0);
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"valide\"=%s ", prev || mult ? " AND " : "", !!Supprime ? "TRUE" : "FALSE");
+    strncat(cond, arg, 32); 
+    prev = totlen;
   }
 
   if(Nom != NULL)
@@ -2211,9 +2223,9 @@ int db_pg_get_personne(
   }
   if(Prenom != NULL)
   {
-    totlen+= strlen("\"prenomPers\"=$NN") + (prev | mult ? 5 : 0);
+    totlen+= strlen("\"prenomPers\"=$NN") + (prev || mult ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"prenomPers\"=$%d", prev | mult ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"prenomPers\"=$%d", prev || mult ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -2225,9 +2237,9 @@ int db_pg_get_personne(
   }
   if(Grade != NULL)
   {
-    totlen += strlen("\"grade\"=$NN") + (prev | mult ? 5 : 0);
+    totlen += strlen("\"grade\"=$NN") + (prev || mult ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"grade\"=$%d", prev | mult ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"grade\"=$%d", prev || mult ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -2238,9 +2250,9 @@ int db_pg_get_personne(
   }
   if(Email != NULL)
   {
-    totlen += strlen("\"emailM\"=$NN") + (prev | mult ? 5 : 0);
+    totlen += strlen("\"emailM\"=$NN") + (prev || mult ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"emailM\"=$%d", prev | mult ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"emailM\"=$%d", prev || mult ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -2251,9 +2263,9 @@ int db_pg_get_personne(
   }
    if(Mdps != NULL)
   {
-    totlen += strlen("\"mdpsM\"=$NN") + (prev | mult ? 5 : 0); 
+    totlen += strlen("\"mdpsM\"=$NN") + (prev || mult ? 5 : 0); 
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"mdpsM\"=$%d", prev | mult ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"mdpsM\"=$%d", prev || mult ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -2264,9 +2276,9 @@ int db_pg_get_personne(
   }
   if(typepers != NULL)
   {
-    totlen += strlen("%s\"typePers\"='externe'") + (prev | mult ? 5 : 0);
+    totlen += strlen("%s\"typePers\"='externe'") + (prev || mult ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"typePers\"='%s'", prev | mult ? " AND " : "", typepers);
+    snprintf(arg, 32, "%s\"typePers\"='%s'", prev || mult ? " AND " : "", typepers);
     strncat(cond, arg, 32);
   } 
   
@@ -2333,6 +2345,7 @@ int db_pg_get_membre(
   int *IDPersonnes,
   int nPersonnes,
   int         Valide,
+  int         Supprime,
   int         NumEqp,
   const char* Nom, 
   const char* Prenom, 
@@ -2346,7 +2359,8 @@ int db_pg_get_membre(
     Return, 
     IDPersonnes,
     nPersonnes,
-    Valide, 
+    Valide,
+    Supprime,
     NumEqp, 
     Nom, 
     Prenom, 
@@ -2370,8 +2384,9 @@ int db_pg_get_externe(
     Returns, 
     IDPersonnes,
     nPersonnes,
-    -1, 
-    -1, 
+    -1,
+    -1,
+    -2, 
     Nom, 
     Prenom, 
     NULL, 
@@ -2663,9 +2678,9 @@ int db_pg_get_production(
   }
   if(TypeProduction != NULL)
   {
-    totlen += strlen("\"typeprod\"=$NN") +(prev | mult ? 5 : 0);
+    totlen += strlen("\"typeprod\"=$NN") +(prev || mult ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"typeprod\"=$%d", prev | mult ? " AND " : "", mult+1);
+    snprintf(arg, 32, "%s\"typeprod\"=$%d", prev || mult ? " AND " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -3902,18 +3917,18 @@ int db_pg_updt_personne(
   if(Valide > -1)
   {
     totlen += strlen("\"valide\"=FALSE ");
-    prev = totlen;
     bzero(arg, 32 * sizeof(char));
     snprintf(arg, 32, "\"valide\"=%s ", !!Valide ? "TRUE" : "FALSE");
     strncat(cond, arg, 32); 
+    prev = totlen;
   }
   if(Supprime > -1)
   {
     totlen += strlen("\"supprime\"=FALSE ") + (prev ? 2 : 0);
-    prev = totlen;
     bzero(arg, 32 * sizeof(char));
     snprintf(arg, 32, "%s\"supprime\"=%s ", prev ? ", " : "", !!Supprime ? "TRUE" : "FALSE");
     strncat(cond, arg, 32); 
+    prev = totlen;
   }
   if(Nom != NULL)
   {
@@ -3930,9 +3945,9 @@ int db_pg_updt_personne(
   }
   if(Prenom != NULL)
   {
-    totlen+= strlen("\"prenomPers\"=$NN") + (prev | mult ? 2 : 0);
+    totlen+= strlen("\"prenomPers\"=$NN") + (prev || mult ? 2 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"prenomPers\"=$%d", prev | mult ? ", " : "", mult+1);
+    snprintf(arg, 32, "%s\"prenomPers\"=$%d", prev || mult ? ", " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -3944,9 +3959,9 @@ int db_pg_updt_personne(
   }
   if(Grade != NULL)
   {
-    totlen += strlen("\"grade\"=$NN") + (prev | mult ? 2 : 0);
+    totlen += strlen("\"grade\"=$NN") + (prev || mult ? 2 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"grade\"=$%d", prev | mult ? ", " : "", mult+1);
+    snprintf(arg, 32, "%s\"grade\"=$%d", prev || mult ? ", " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -3957,9 +3972,9 @@ int db_pg_updt_personne(
   }
   if(Email != NULL)
   {
-    totlen += strlen("\"emailM\"=$NN") + (prev | mult ? 1 : 0);
+    totlen += strlen("\"emailM\"=$NN") + (prev || mult ? 1 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"emailM\"=$%d",prev | mult ? ", " : "", mult+1);
+    snprintf(arg, 32, "%s\"emailM\"=$%d",prev || mult ? ", " : "", mult+1);
     strncat(cond, arg, 32);
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -3970,9 +3985,9 @@ int db_pg_updt_personne(
   }
    if(Mdps != NULL)
   {
-    totlen += strlen("\"mdpsM\"=$NN") + (prev | mult ? 2 : 0); 
+    totlen += strlen("\"mdpsM\"=$NN") + (prev || mult ? 2 : 0); 
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"mdpsM\"=$%d", prev | mult ? ", " : "", mult+1);
+    snprintf(arg, 32, "%s\"mdpsM\"=$%d", prev || mult ? ", " : "", mult+1);
     strncat(cond, arg, 32); 
 
     types[mult] = __DB_PG_OID_TEXT;
@@ -3983,9 +3998,9 @@ int db_pg_updt_personne(
   }
   if(NumEqp > -1)
   {
-    totlen += strlen("\"numEqp\"=$NN") + (prev | mult  ? 2 : 0);
+    totlen += strlen("\"numEqp\"=$NN") + (prev || mult  ? 2 : 0);
     bzero(arg, 31 * sizeof(char));
-    snprintf(arg, 31, "%s\"numEqp\"=%d", prev | mult  ? ", " : "", NumEqp);
+    snprintf(arg, 31, "%s\"numEqp\"=%d", prev || mult  ? ", " : "", NumEqp);
     strncat(cond, arg, 31); 
   }
 

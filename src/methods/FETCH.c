@@ -26,6 +26,7 @@ cJSON *FETCH_login(int *status, REQUEST *Rqst)
     NULL, 
     -1, 
     -1, 
+    0,
     -2, 
     NULL, 
     NULL, 
@@ -129,7 +130,7 @@ cJSON* FETCH_membre(int *status, REQUEST *Rqst)
   cJSON* arg;
   char* expected;
 
-  int id = -1, nids = -1, numEqp = -1 , valide = -1;
+  int id = -1, nids = -1, numEqp = -2 , valide = -1, supprime = -1;
   char *nomM = NULL, *prenomM = NULL, *grade= NULL, *emailM = NULL;
 
   if(Rqst-> BODY)
@@ -143,7 +144,10 @@ cJSON* FETCH_membre(int *status, REQUEST *Rqst)
       numEqp = cJSON_GetNumberValue(arg);
     $$End
     $$CheckBooleanExistance("valide")
-        valide = cJSON_IsTrue(arg);
+      valide = cJSON_IsTrue(arg);
+    $$End
+    $$CheckBooleanExistance("supprime")
+      supprime = cJSON_IsTrue(arg);
     $$End
     $$CheckStringExistance("nomM");
       nomM = cJSON_GetStringValue(arg);
@@ -162,7 +166,7 @@ cJSON* FETCH_membre(int *status, REQUEST *Rqst)
   int n;
   PERSONNE **list;
   int ids[] = { id };
-  int re = db_pg_get_membre(&n, &list, ids, nids, valide, numEqp, nomM, prenomM, grade, emailM, NULL);
+  int re = db_pg_get_membre(&n, &list, ids, nids, valide, supprime, numEqp, nomM, prenomM, grade, emailM, NULL);
   CheckDBReturn(re)
 
   cJSON* arr = cJSON_CreateArray();
@@ -721,6 +725,7 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
             f_publie_users[u], 
             nf_publie, 
             -2, 
+            -1,
             -2, 
             NULL, 
             NULL, 
