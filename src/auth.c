@@ -125,3 +125,16 @@ int auth_get_id(const char*Token) {
 
   return ((AUTH_CONTENT *)item->Content)->id;
 }
+int auth_change_passwd(const char* Token, const char* NewPassword)
+{
+  if(Token == NULL)
+    return -1;
+
+  SNF_ht_item *item = snf_hashtable_lookup(auth_ht, Token);
+
+  if(item == NULL)
+    return 0;
+
+  ((AUTH_CONTENT *)item->Content)->pswd = (char *)NewPassword;
+  return 1;
+}

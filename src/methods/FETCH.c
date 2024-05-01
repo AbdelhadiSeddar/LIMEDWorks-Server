@@ -32,12 +32,12 @@ cJSON *FETCH_login(int *status, REQUEST *Rqst)
     NULL, 
     email, 
     mdps);
-  if(!re)
-    return handler_gen_ERR_DB_NOT_FOUND(root, status);
+  if(!n)
+    goto skip;
   CheckDBReturn(re)
   skip:;
-  cJSON_AddItemToObject(root, "login", re ? cJSON_CreateTrue() : cJSON_CreateFalse() );
-  if(re)
+  cJSON_AddItemToObject(root, "login", n ? cJSON_CreateTrue() : cJSON_CreateFalse() );
+  if(n)
   {
     char *token;
     //TODO: HAndle DIED TOKENS

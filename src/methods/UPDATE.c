@@ -15,10 +15,10 @@ cJSON *UPDATE_equipe(int *status, REQUEST *Rqst)
   char* intitule = NULL, *acronym = NULL, *domaine = NULL;
 
   if(Rqst ->BODY != NULL) {
-     $$CheckNumberExistance("numEqp")
+    CheckNumberExistance("numEqp")
       numEqp = cJSON_GetNumberValue(arg);
-    $$End
-    $$CheckNumberExistance("NewnumEqp")
+
+    $$CheckNumberExistance("newnumEqp")
       nNumEqp = cJSON_GetNumberValue(arg);
     $$End
     $$CheckNumberExistance("chefEqp")
@@ -105,16 +105,25 @@ cJSON* UPDATE_membre(int *status, REQUEST *Rqst)
         return handler_gen_ERR_AUTHTOKEN_NO_PERMISSION(root, status);
       emailM = cJSON_GetStringValue(arg);
     $$End
-    $$CheckStringExistance("NewMdps")
+    $$CheckStringExistance("newmdps")
       if(!isSame)
         return handler_gen_ERR_AUTHTOKEN_NO_PERMISSION(root, status);
       nmdps = cJSON_GetStringValue(arg);
+    CheckStringExistance("mdps")
+    int i = auth_check_passwd(
+      cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(Rqst->BODY, "auth")), 
+      cJSON_GetStringValue(arg)
+    );
+    if ( i != 1)
+      return handler_gen_ERR_INVALID_ARG(root, status, "mdps", "Current Valid password");
     $$End
   }
 
   int re = db_pg_updt_membre(id, valide, supprime, numEqp, nomM, prenomM, grade, emailM, nmdps);
   CheckDBReturn(re)
-
+  auth_change_passwd(
+    cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(Rqst->BODY, "auth"))
+    , nmdps);
   return root;
 }
 

@@ -15,6 +15,7 @@ extern int auth_check_id(const char*Token, int id);
 extern int auth_check_admin(const char *Token);
 
 extern int auth_get_id(const char*Token);
+extern int auth_change_passwd(const char* Token, const char* NewPassword);
 
 #endif // !AUTH_H
 

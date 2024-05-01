@@ -3974,6 +3974,12 @@ int db_pg_updt_personne(
     bzero(arg, 32 * sizeof(char));
     snprintf(arg, 32, "%s\"mdpsM\"=$%d", prev | mult ? ", " : "", mult+1);
     strncat(cond, arg, 32); 
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Mdps;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
   }
   if(NumEqp > -1)
   {
