@@ -14,7 +14,7 @@
     *  [Structure an API Call](#)
     *  [Handle Responses](#)
     *  [Possible Errors](#)
-*  [API Calls](#)
+*  [API Calls](#api-calls)
     * [GET](#)
     * [POST](#)
     * [CHECK](#)
