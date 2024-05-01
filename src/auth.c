@@ -6,14 +6,15 @@
 #include <SNF/hashtable.h>
 
 int __AUTH_INIT = 0;
-SNF_ht *auth_ht = NULL;
-
 typedef struct AUTH_CONTENT_t {
-  char * email;
-  char * pswd;
-  int admin;
-  time_t date;
+  int     id;
+  char*   email;
+  char*   pswd;
+  int     admin;
+  time_t  date;
 } AUTH_CONTENT;
+
+SNF_ht *auth_ht = NULL;
 
 _Atomic int logins = 0;
 
@@ -24,7 +25,7 @@ void auth_initialize(void)
   __AUTH_INIT = 1;
 }
 
-int auth_login(char **TokenOut, const char* Email, const char* Pass, int admin) {
+int auth_login(char **TokenOut, int id, const char* Email, const char* Pass, int admin) {
   if(Email == NULL || Pass == NULL)
     return -1;
 
@@ -36,6 +37,7 @@ int auth_login(char **TokenOut, const char* Email, const char* Pass, int admin) 
   auth->pswd = calloc(strlen(Pass) +1, sizeof(char));
   strncpy(auth->pswd, Pass, strlen(Pass) + 1);
 
+  auth->id = id;
   auth->date = time(NULL);
 
   auth->admin = admin;
@@ -87,6 +89,18 @@ int auth_check_passwd(const char *Token, const char*Pass)
 
   return !strcmp(((AUTH_CONTENT *)item->Content)->pswd, Pass) ? 1 : 2;
 }
+int auth_check_id(const char*Token, int id)
+{
+  if(Token == NULL)
+    return -1;
+
+  SNF_ht_item *item = snf_hashtable_lookup(auth_ht, Token);
+
+  if(item == NULL)
+    return 0;
+
+  return ((AUTH_CONTENT *)item->Content)->id == id ? 1 : 2;
+}
 
 int auth_check_admin(const char *Token)
 {
@@ -99,4 +113,15 @@ int auth_check_admin(const char *Token)
     return 0;
 
   return ((AUTH_CONTENT *)item->Content)->admin ? 1 : 2;
+}
+int auth_get_id(const char*Token) {
+  if(Token == NULL)
+    return -1;
+
+  SNF_ht_item *item = snf_hashtable_lookup(auth_ht, Token);
+
+  if(item == NULL)
+    return 0;
+
+  return ((AUTH_CONTENT *)item->Content)->id;
 }

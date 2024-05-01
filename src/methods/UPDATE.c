@@ -1,4 +1,5 @@
 #include "UPDATE.h"
+#include "../auth.h"
 #include "../db/postgres.h"
 #include <stdint.h>
 #include <stdio.h>
@@ -54,31 +55,54 @@ cJSON* UPDATE_membre(int *status, REQUEST *Rqst)
 
   int id = -1, numEqp = -1 , valide = -1;
   char *nomM = NULL, *prenomM = NULL, *grade= NULL, *emailM = NULL, *nmdps = NULL;
+  int isAdmin = 
+    __DEBUG_MODE ? 
+      1 : 
+      auth_check_admin(
+        cJSON_GetStringValue(
+          cJSON_GetObjectItemCaseSensitive(Rqst->BODY, "auth")
+          )
+      ) == 1;
+  int isSame = isAdmin;
 
   if(Rqst-> BODY)
   {
-    $$CheckNumberExistance("idM")
-      id = cJSON_GetNumberValue(arg);
-    $$End
+    CheckNumberExistance("idM")
+    id = cJSON_GetNumberValue(arg);
+    isSame = isSame || auth_check_id(cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(Rqst->BODY, "auth")), id) == 1;
     $$CheckNumberExistance("numEqp")
+      if(!isAdmin)
+        return handler_gen_ERR_AUTHTOKEN_NO_PERMISSION(root, status);
       numEqp = cJSON_GetNumberValue(arg);
     $$End
     $$CheckBooleanExistance("valide")
+      if(!isAdmin)
+        return handler_gen_ERR_AUTHTOKEN_NO_PERMISSION(root, status);
       valide = cJSON_IsTrue(arg);
     $$End
     $$CheckStringExistance("nomM");
+      if(!isSame)
+        return handler_gen_ERR_AUTHTOKEN_NO_PERMISSION(root, status);
       nomM = cJSON_GetStringValue(arg);
     $$End
     $$CheckStringExistance("prenomM")
+      if(!isSame)
+        return handler_gen_ERR_AUTHTOKEN_NO_PERMISSION(root, status);
       prenomM = cJSON_GetStringValue(arg);
     $$End
     $$CheckStringExistance("grade")
+      if(!isSame)
+        return handler_gen_ERR_AUTHTOKEN_NO_PERMISSION(root, status);
       grade = cJSON_GetStringValue(arg);
     $$End
     $$CheckStringExistance("emailM")
+      if(!isSame)
+        return handler_gen_ERR_AUTHTOKEN_NO_PERMISSION(root, status);
       emailM = cJSON_GetStringValue(arg);
     $$End
     $$CheckStringExistance("NewMdps")
+      if(!isSame)
+        return handler_gen_ERR_AUTHTOKEN_NO_PERMISSION(root, status);
       nmdps = cJSON_GetStringValue(arg);
     $$End
   }
@@ -107,17 +131,26 @@ cJSON *UPDATE_publie(int *status, REQUEST *Rqst)
   int64_t Date1 = -1, Date2 = -1;
   int npages = 0;
 
+  int isAdmin = 
+    __DEBUG_MODE ? 
+      1 : 
+      auth_check_admin(
+        cJSON_GetStringValue(
+          cJSON_GetObjectItemCaseSensitive(Rqst->BODY, "auth")
+          )
+      ) == 1;
+  int isSame = isAdmin;
+
   if(Rqst->BODY)
   {
-    $$CheckBooleanExistance("supprimer")
-      supprimer = cJSON_IsTrue(arg);
-    $$End
-    
     CheckArrayExistance("idProd")
     idProd = strtoll(cJSON_GetStringValue(arg), NULL, 10);
 
     $$CheckStringExistance("ident")
       ident = cJSON_GetStringValue(arg);
+    $$End
+    $$CheckBooleanExistance("supprimer")
+      supprimer = cJSON_IsTrue(arg);
     $$End
     $$CheckStringExistance("typeProd")
       typep = cJSON_GetStringValue(arg);
@@ -220,9 +253,33 @@ cJSON *UPDATE_publie(int *status, REQUEST *Rqst)
       }
     $$End 
   }
+  int re;
+  if(!isAdmin)
+  {
+  int n = 0;
+  PUBLIE ** l = NULL;
 
+  int pers[] = { auth_get_id(cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(root, "auth"))) };
+  int64_t prods[] = { idProd };
+  re = db_pg_get_publie(
+    &n, 
+    &l, 
+    pers, 
+    1,
+    prods,
+    1,
+    -1, 
+    -1
+  );
+
+  if(re != 1)
+    return handler_gen_ERR_DB_UNHANDLED(root, status);
+
+  if(n!= 1)
+    return handler_gen_ERR_AUTHTOKEN_NO_PERMISSION(root, status);
+  }
   char * typeout;
-  int re = db_pg_updt_production(
+  re = db_pg_updt_production(
     idProd, 
     supprimer, 
     ident,

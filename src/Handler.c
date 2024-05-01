@@ -211,6 +211,15 @@ cJSON* handler_gen_ERR_DB_QUERY_FAIL(cJSON *root, int *status)
   root = handler_generateInvalidationJSON(ERR_DB_QUERY_FAIL);
   return root;
 }
+cJSON* handler_gen_ERR_DB_NOT_FOUND(cJSON* root, int *status)
+{
+  if(root == NULL)
+    cJSON_Delete(root);
+
+  *status = 500;
+  root = handler_generateInvalidationJSON(ERR_DB_NOT_FOUND);
+  return root;
+}
 cJSON* handler_gen_ERR_AUTHTOKEN_NEEDED(cJSON *root, int *status)
 {
   if(root == NULL)
@@ -658,7 +667,7 @@ void handler_initialize()
     A = calloc(1, sizeof(ACTION));
     A->NAME = "equipe";
     A->F = UPDATE_equipe;
-    A->auth = 1;
+    A->auth = 2;
     A ->NEXT = POINTER_A;
     POINTER_A = A;
 

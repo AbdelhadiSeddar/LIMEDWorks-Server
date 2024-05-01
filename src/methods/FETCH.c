@@ -17,10 +17,23 @@ cJSON *FETCH_login(int *status, REQUEST *Rqst)
   CheckStringExistance("mdps")
   char *mdps = cJSON_GetStringValue(arg);
 
+  int n = 0;
+  PERSONNE ** l = NULL;
 
-  int re = db_pg_chck_membre(-1, NULL, NULL, NULL, email, mdps);
+  int re = db_pg_get_membre(
+    &n, 
+    &l, 
+    NULL, 
+    -1, 
+    -1, 
+    -2, 
+    NULL, 
+    NULL, 
+    NULL, 
+    email, 
+    mdps);
   if(!re)
-    goto skip;
+    return handler_gen_ERR_DB_NOT_FOUND(root, status);
   CheckDBReturn(re)
   skip:;
   cJSON_AddItemToObject(root, "login", re ? cJSON_CreateTrue() : cJSON_CreateFalse() );
@@ -28,7 +41,7 @@ cJSON *FETCH_login(int *status, REQUEST *Rqst)
   {
     char *token;
     //TODO: HAndle DIED TOKENS
-    if(auth_login(&token, email, mdps, 0) < 0)
+    if(auth_login(&token, l[0]->ID, email, mdps, 0) < 0)
       return handler_gen_ERR_AUTHTOKEN_GET_FAIL(root, status);
     cJSON_AddItemToObject(root, "auth", cJSON_CreateString(token));
     
