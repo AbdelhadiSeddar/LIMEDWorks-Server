@@ -15,11 +15,11 @@
     *  [Handle Responses](#)
     *  [Possible Errors](#)
 *  [API Calls](#api-calls)
-    * [GET](#)
-    * [POST](#)
-    * [CHECK](#)
-    * [FETCH](#)
-    * [OPTIONS](#)
+    * [GET](#get)
+    * [POST](#post)
+    * [CHECK](#check)
+    * [FETCH](#fetch)
+    * [OPTIONS](#options)
     * [UPDATE](#UPDATE)
       * [Updating Equipe](#updating-equipe)
       * [Updating Membre](#updating-membre)
@@ -155,11 +155,11 @@ The configuration is written in json format.
 ## Possible Errors
 
 # API Calls
-`Note 1`: Variables/Actions marked by `*` means they require an administrative login. \
-`Note 2`: \
+* `Note 1`: Variables/Actions marked by `*` means they require an administrative login. \
+* `Note 2`: \
 -Variables Marked with `#` means that they're Required. ( The Required ones will be used for Search depending on context, the rest are the values to be updated, searched or Checked with). \
 -Variables Marked with `#(COND)` means that they're Required on certain a condition that would be explained in the place of `COND`
-`Note 3`: If you are using a variable that is inside a condition, then the condition variable Must be defined with the corresponding value 
+* `Note 3`: If you are using a variable that is inside a condition, then the condition variable Must be defined with the corresponding value 
 ## GET
 ### Getting Some Server Info
 * `URL Path`:  /server_info
@@ -242,7 +242,7 @@ This Method will be used only to handle CORS and respond with a valid response.
 	"idProd"# : String,
 	"ident": String,
 	"supprimer": Boolean,
-	"typeProd"#(See 'Note 3' in API Calls): One of {"chapitre", 	"communication", "publication", "ouvrage"},
+	"typeProd"#(See 'Note 3' in API Calls): One of {"chapitre", "communication", "publication", "ouvrage"},
 	//Start if// "typeProd" : "chapitre"
 		"intituleChap": String,
 		"editionChap": Stirng,
