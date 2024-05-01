@@ -325,6 +325,7 @@ extern int db_pg_updt_equipe(
 extern int db_pg_updt_membre(
     int IDPersonne,
     int Valide,
+    int Supprime,
     int NumEqp,
     const char *Nom,
     const char *Prenom,
@@ -640,6 +641,7 @@ CREATE TABLE IF NOT EXISTS public.\"Personne\"\
     \"numEqp\" integer DEFAULT -1,\
     grade character varying(30) COLLATE pg_catalog.\"default\",\
     valide boolean DEFAULT false,\
+    supprime boolean DEFAULT false, \
     \"emailM\" character varying(70) COLLATE pg_catalog.\"default\",\
     \"mdpsM\" character varying(35) COLLATE pg_catalog.\"default\",\
     CONSTRAINT \"Membre_pkey\" PRIMARY KEY (\"idPers\", \"numEqp\"),\

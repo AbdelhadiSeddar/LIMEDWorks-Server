@@ -53,7 +53,7 @@ cJSON* UPDATE_membre(int *status, REQUEST *Rqst)
   cJSON* arg;
   char* expected;
 
-  int id = -1, numEqp = -1 , valide = -1;
+  int id = -1, numEqp = -1 , valide = -1, supprime = -1;
   char *nomM = NULL, *prenomM = NULL, *grade= NULL, *emailM = NULL, *nmdps = NULL;
   int isAdmin = 
     __DEBUG_MODE ? 
@@ -79,6 +79,11 @@ cJSON* UPDATE_membre(int *status, REQUEST *Rqst)
       if(!isAdmin)
         return handler_gen_ERR_AUTHTOKEN_NO_PERMISSION(root, status);
       valide = cJSON_IsTrue(arg);
+    $$End
+    $$CheckBooleanExistance("supprime")
+      if(!isAdmin)
+        return handler_gen_ERR_AUTHTOKEN_NO_PERMISSION(root, status);
+      supprime = cJSON_IsTrue(arg);
     $$End
     $$CheckStringExistance("nomM");
       if(!isSame)
@@ -107,7 +112,7 @@ cJSON* UPDATE_membre(int *status, REQUEST *Rqst)
     $$End
   }
 
-  int re = db_pg_updt_membre(id, valide, numEqp, nomM, prenomM, grade, emailM, nmdps);
+  int re = db_pg_updt_membre(id, valide, supprime, numEqp, nomM, prenomM, grade, emailM, nmdps);
   CheckDBReturn(re)
 
   return root;

@@ -25,13 +25,15 @@ GLOBAL_TMP_PATH := /var/tmp/
 
 all: build
 
-build: 
-	rm -rf $(OUT_PATH)
+check_buildpath:
+ifeq (,$(wildcard $(OUT_PATH)))
 	mkdir $(OUT_PATH)
+endif
+
+build: check_buildpath 
 	$(COMPILER) main.c $(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_METHODS_FILES)  -o $(OUT_PATH)$(ACRONYM) $(C_FLAGS) $(C_INCLUDE_DIR) 
-buildsan:
-	rm -rf $(OUT_PATH)
-	mkdir $(OUT_PATH)
+
+buildsan: check_buildpath
 	$(COMPILER) main.c $(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_METHODS_FILES) -fsanitize=address -static-libsan -o $(OUT_PATH)$(ACRONYM) $(C_FLAGS) $(C_INCLUDE_DIR)
 
 run: build

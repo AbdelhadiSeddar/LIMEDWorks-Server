@@ -3867,6 +3867,7 @@ int db_pg_updt_personne(
     int IDPersonne,
     const char *typepers,
     int Valide,
+    int Supprime,
     int NumEqp,
     const char *Nom,
     const char *Prenom,
@@ -3906,7 +3907,14 @@ int db_pg_updt_personne(
     snprintf(arg, 32, "\"valide\"=%s ", !!Valide ? "TRUE" : "FALSE");
     strncat(cond, arg, 32); 
   }
-
+  if(Supprime > -1)
+  {
+    totlen += strlen("\"supprime\"=FALSE ") + (prev ? 2 : 0);
+    prev = totlen;
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"supprime\"=%s ", prev ? ", " : "", !!Supprime ? "TRUE" : "FALSE");
+    strncat(cond, arg, 32); 
+  }
   if(Nom != NULL)
   {
     totlen = strlen("\"nomPers\"=$NN") + (prev ? 2 : 0);
@@ -4020,6 +4028,7 @@ int db_pg_updt_personne(
 int db_pg_updt_membre(
   int IDPersonne,
   int Valide,
+  int Supprime,
   int NumEqp,
   const char *Nom,
   const char *Prenom,
@@ -4032,6 +4041,7 @@ int db_pg_updt_membre(
     IDPersonne, 
     "membre", 
     Valide, 
+    Supprime,
     NumEqp, 
     Nom, 
     Prenom, 
@@ -4050,7 +4060,8 @@ int db_pg_updt_externe(
     IDPersonne, 
     "externe", 
     -2, 
-    -2, 
+    -2,
+    -2,
     Nom, 
     Prenom, 
     NULL, 
