@@ -45,6 +45,16 @@ cJSON *FETCH_login(int *status, REQUEST *Rqst)
       return handler_gen_ERR_AUTHTOKEN_GET_FAIL(root, status);
     cJSON_AddItemToObject(root, "auth", cJSON_CreateString(token));
     
+    cJSON* obj = cJSON_CreateObject();
+
+    cJSON_AddItemToObject(obj, "idPers", cJSON_CreateNumber(l[0]->ID));
+    cJSON_AddItemToObject(obj, "numEqp", cJSON_CreateNumber(l[0]->IDEq));
+    cJSON_AddItemToObject(obj, "nomM", cJSON_CreateString(l[0]->NOM));
+    cJSON_AddItemToObject(obj, "prenomM", cJSON_CreateString(l[0]->PRENOM));
+    cJSON_AddItemToObject(obj, "grade", cJSON_CreateString(l[0]->GRADE));
+    cJSON_AddItemToObject(obj, "emailM", cJSON_CreateString(l[0]->EMAIL));
+
+    cJSON_AddItemToObject(root, "info", obj);
   }
   return root;
 }
@@ -164,7 +174,7 @@ cJSON* FETCH_membre(int *status, REQUEST *Rqst)
     cJSON* obj = cJSON_CreateObject();
 
     cJSON_AddItemToObject(obj, "idPers", cJSON_CreateNumber(list[i]->ID));
-  cJSON_AddItemToObject(obj, "numEqp", cJSON_CreateNumber(list[i]->IDEq));
+    cJSON_AddItemToObject(obj, "numEqp", cJSON_CreateNumber(list[i]->IDEq));
     cJSON_AddItemToObject(obj, "nomM", cJSON_CreateString(list[i]->NOM));
     cJSON_AddItemToObject(obj, "prenomM", cJSON_CreateString(list[i]->PRENOM));
     cJSON_AddItemToObject(obj, "grade", cJSON_CreateString(list[i]->GRADE));

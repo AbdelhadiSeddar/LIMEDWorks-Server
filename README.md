@@ -16,10 +16,19 @@
     *  [Possible Errors](#)
 *  [API Calls](#api-calls)
     * [GET](#get)
+      * [Getting Some Server Info](#getting-some-server-info)
     * [POST](#post)
     * [CHECK](#check)
+      * [Checking AUTH Token](#checking-auth-token)
+      * [Checking Password](#checking-password)
+      * [Checking if is an Admin](#checking-if-is-an-admin)
     * [FETCH](#fetch)
+      * [Logging In](#logging-in)
+      * [Fetching Equipe(s)](#fetching-equipes)
+      * [Fetching Membre(s)](#fetching-membres)
+      * [Fetching Production(s)](#fetching-productions)
     * [OPTIONS](#options)
+      * [About](#about)
     * [UPDATE](#UPDATE)
       * [Updating Equipe](#updating-equipe)
       * [Updating Membre](#updating-membre)
@@ -176,9 +185,271 @@ The configuration is written in json format.
   ```
 ## POST
 ## CHECK
+### Checking Auth Token
+* `URL Path`:  /auth
+* `Method`: CHECK
+* `Body Format`:
+```json
+{
+	"auth"# : String,
+}
+```
+* `Valid Request Response`: 
+  * `Status`: 200 OK
+  * `Body Format`:
+  ```json
+  {
+  	"status":	"OK",
+  	"info" : {
+  		"idPers": Number,
+  		"numEqp": Number,
+  		"nomM": String,
+  		"prenomM": String,
+  		"grade": String,
+  		"emailM": String,
+  	}
+  }
+  ```
+### Checking password
+* `URL Path`:  /mdps
+* `Method`: CHECK
+* `Body Format`:
+```json
+{
+	"auth"# : String,
+	"mdps"# : String
+}
+```
+* `Valid Request Response`: 
+  * `Status`: 200 OK
+  * `Body Format`:
+  ```json
+  {
+  	"status":	"OK",
+  	"valid" : Boolean
+  }
+  ```
+### Checking if is an admin
+* `URL Path`:  /isadmin
+* `Method`: CHECK
+* `Body Format`:
+```json
+{
+	"auth"# : String,
+}
+```
+* `Valid Request Response`: 
+  * `Status`: 200 OK
+  * `Body Format`:
+  ```json
+  {
+  	"status":	"OK",
+  	"admin" : Boolean
+  }
+  ```
 ## FETCH
+### Logging-In
+* `URL Path`:  /login
+* `Method`: FETCH
+* `Body Format`:
+```json
+{
+	"email"# : String,
+	"mdps"# : String
+}
+```
+* `Valid Request Response`: 
+  * `Status`: 200 OK
+  * `Body Format`:
+  ```json
+  {
+  	"status":	"OK",
+  	"login" : Boolean,
+    //Start if// "login" : true
+    "auth": String,
+    "info" : {
+  		"idPers": Number,
+  		"numEqp": Number,
+  		"nomM": String,
+  		"prenomM": String,
+  		"grade": String,
+  		"emailM": String,
+  	}
+    //End if//
+  }
+  ```
+### Fetching Equipe(s)
+* `URL Path`:  /equipe
+* `Method`: FETCH
+* `Body Format`:
+```json
+{
+	"auth"# : String, 
+	"numEqp" : [ Number ], //Note: Assuming there is no other variables, an empty array will also fetch every "equipe"
+	"chefEqp" : Number,
+	"intituleEqp" : String,
+	"acronyme": String,
+	"domaine": String
+}
+```
+* `Valid Request Response`: 
+  * `Status`: 200 OK
+  * `Body Format`:
+  ```json
+  {
+  	"status":	"OK",
+  	"equipes": [
+  	  { 
+  		"numEqp":	Number,
+  		"intituleEqp":	String,
+  		"chefEqp":	Number,
+  		"acronyme":	String,
+  		"domaine":	String
+  	  }, 
+  	  .
+  	  .
+  	],
+  }
+  ```
+### Fetching Membre(s)
+* `URL Path`:  /membre
+* `Method`: FETCH
+* `Body Format`:
+```json
+{
+	"auth"# : String, 
+	"idM": String,
+	"numEqp": Number,
+	"valide": Bolean,
+	"nomM" : String,
+	"prenomM" : String
+}
+```
+* `Valid Request Response`: 
+  * `Status`: 200 OK
+  * `Body Format`:
+  ```json
+  {
+  	"status":	"OK",
+  	"membres": [
+  	  { 
+  		"idPers":	Number,
+  		"numEqp":	Number,
+  		"nomM":	String,
+  		"prenomM":	String,
+  		"grade":	String,
+  		"emailM":	String
+  	  }, 
+  	  .
+  	  .
+  	],
+  }
+  ```
+### Fetching Production(s)
+* `URL Path`:  /publie
+* `Method`: FETCH
+* `Body Format`:
+```json
+{
+	"auth"# : String,
+	"idProds" : [ String ],
+	"idMs" : [ Number ],
+	"idents" : [ String Array ],
+	"DateA" : String,
+	"DateB" : String, // if Date A isnt given, Date B is ignored ( For more info about Date A & B See note below )
+	"typeProd"#(See 'Note 3' in API Calls): One of {"chapitre", "communication", "publication", "ouvrage"},
+	//Start if// "typeProd" : "chapitre"
+		"intituleChap": String,
+		"editionChap": Stirng,
+		"lieuPublicationChap": String,
+		"volumeChap": String,
+		"datePublicationChap": "DD-MM-YYYY",
+		"intervalPagesChap": String,
+	//End if//
+	//Start if// "typeProd" : "communication"
+		"titreCom": String,
+		"titreManifestation": String,
+		"dateComDeb": "DD-MM-YYYY",
+		"dateComFin": "DD-MM-YYYY",
+		"lieu": String,
+		"typeCom": String,
+	//End if//
+	//Start if// "typeProd" : "publication"
+		"titrePub":  String,
+		"titreJournal": String,
+		"volumePub":  String,
+		"intervalPagesPub": String,
+		"numPage": String,
+		"datePub": "DD-MM-YYYY",
+		"typePub": String,
+	//End if//
+	//Start if// "typeProd" : "ouvrage"
+		"intituleOuv": String,
+		"editionOuv": String,
+		"lieuOuv": String,
+		"volumeOuv": String,
+		"datePublicationOuv":   "DD-MM-YYYY",
+		"nbrPages": Number,
+	//End if//
+}
+```
+* `Valid Request Response`: 
+  * `Status`: 200 OK
+  * `Body Format`:
+  ```json
+  {
+  	"status":	"OK",
+  	"productions":	[
+			{
+  		"idProd":	String,
+  		"idMs":	[ [Number(id), String(nom), String(prenom)], .. ],
+  		"externes": [ [String(nom), String(prenom)], ... ],
+  		"Date":	"DD-MM-YYYY",
+  		"supprimer":	Boolean,
+  		"ident":	String,
+  		"typeprod":	One of {chapitre, communication, publication, ouvrage},
+  		//Start if// "typeProd" : "ouvrage"
+  		"intituleOuv":	String,
+  		"editionOuv":	String,
+  		"lieuOuv":	String,
+  		"volumeOuv":	String,
+  		"dateOuv":	String,
+  		"npages":	Number,
+  		//End if//
+			//Start if// "typeProd" : "chapitre"
+  		"intituleChap":	String,
+  		"editionChap":	String,
+  		"lieuChap":	String,
+  		"volumeChap":	String,
+  		"dateChap":	String,
+  		"intervalPagesChap":	String,
+  		// EndIf
+  		//Start if// "typeProd" : "publication"
+  		"titrePub":	String,
+  		"titreJournal":	String,
+  		"numPage":	String,
+  		"volumePub":	String,
+  		"intervalPagesPub":	String,
+  		"datePub":	String,
+  		"typePub": String,
+  		// EndIf
+  		//Start if// "typeProd" : "communication"
+  		"titreCom":	String,
+  		"titreManifestation":	String,
+  		"dateComDeb":	String,
+  		"dateComFin":	String,
+  		"lieuCom":	String,
+  		"typeCom":	String
+  		// EndIf
+  		}
+  		,
+  		.
+  		.
+  	]
+  }
+  ```
 ## OPTIONS
-### Info
+### About
 This Method will be used only to handle CORS and respond with a valid response.
 ## UPDATE
 ### Updating Equipe`*`
@@ -205,7 +476,7 @@ This Method will be used only to handle CORS and respond with a valid response.
   }
   ```
 ### Updating Membre
-⚠`Warning`: If the member id linked to the "auth" key doesn't match with "idM", the request will be rejected, and wil return an error with errcode `"ERR_AUTHTOKEN_NO_PERMISSION"`
+⚠`Warning`: If the member id linked to the "auth" key doesn't match with "idM", the request will be rejected, and wil return an error with errcode `ERR_AUTHTOKEN_NO_PERMISSION`
 * `URL Path`:  /membre
 * `Method`: UPDATE
 * `Body Format`:

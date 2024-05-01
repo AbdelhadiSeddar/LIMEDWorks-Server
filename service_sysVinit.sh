@@ -1,7 +1,7 @@
 #!/bin/sh
 
 #### BEGIN INIT INFO  
-## Short-Description: (LWAS) LIMEDWorks API Server
+## Short-Description: (LWAS) LIMEDWorks API Server By Seddar Abdelhadi
 #### END INIT INFO
 
 _VAR_TEMP=/var/tmp/LWAS/

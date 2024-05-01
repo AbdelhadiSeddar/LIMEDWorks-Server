@@ -10,10 +10,39 @@ cJSON *CHECK_auth(int *status, REQUEST* Rqst)
   CheckStringExistance("auth")
   char *auth = cJSON_GetStringValue(arg);
 
-  int re = auth_check_token(auth);
+  int re = auth_get_id(auth);
   if(re <= 0)
     return handler_gen_ERR_AUTHTOKEN_INVALID(root, status);
+  int idM[] = { re };
+  int n = 0;
+  PERSONNE ** l = NULL;
 
+  int re = db_pg_get_membre(
+    &n, 
+    &l, 
+    idM, 
+    1, 
+    -1, 
+    -2, 
+    NULL, 
+    NULL, 
+    NULL, 
+    email, 
+    mdps);
+  if(!n)
+    return handler_gen_ERR_AUTHTOKEN_INVALID(root, status);
+  CheckDBReturn(re);
+
+  cJSON* obj = cJSON_CreateObject();
+
+  cJSON_AddItemToObject(obj, "idPers", cJSON_CreateNumber(l[0]->ID));
+  cJSON_AddItemToObject(obj, "numEqp", cJSON_CreateNumber(l[0]->IDEq));
+  cJSON_AddItemToObject(obj, "nomM", cJSON_CreateString(l[0]->NOM));
+  cJSON_AddItemToObject(obj, "prenomM", cJSON_CreateString(l[0]->PRENOM));
+  cJSON_AddItemToObject(obj, "grade", cJSON_CreateString(l[0]->GRADE));
+  cJSON_AddItemToObject(obj, "emailM", cJSON_CreateString(l[0]->EMAIL));
+  
+  cJSON_AddItemToObject(root, "info", obj);
   return root;
 }
 
@@ -28,10 +57,6 @@ cJSON *CHECK_mdps(int *status, REQUEST* Rqst)
 
   CheckStringExistance("mdps")
   char *mdps = cJSON_GetStringValue(arg);
-
-  int re = auth_check_token(auth);
-  if(re <= 0)
-    return handler_gen_ERR_AUTHTOKEN_INVALID(root, status);
 
   re = auth_check_passwd(auth, mdps);
   if (re <= 0)
@@ -50,11 +75,7 @@ cJSON *CHECK_isadmin(int *status, REQUEST* Rqst)
   CheckStringExistance("auth")
   char *auth = cJSON_GetStringValue(arg);
 
-  int re = auth_check_token(auth);
-  if(re <= 0)
-    return handler_gen_ERR_AUTHTOKEN_INVALID(root, status);
-
-  re = auth_check_admin(auth);
+  int re = auth_check_admin(auth);
   if (re <= 0)
     return handler_gen_ERR_AUTHTOKEN_INVALID(root, status);
 
