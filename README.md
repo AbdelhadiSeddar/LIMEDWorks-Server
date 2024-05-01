@@ -1,5 +1,5 @@
 # LIMEDWorks API Server
-## Table of contents
+## *Table of contents*
 *  [What is this?](#What-is-this?)
 *  [Installation](#Installation)
     *  [Prequesites](#Prequesites)
@@ -10,7 +10,21 @@
     *  [Controlling the Service](#Controlling-the-Service)
     *  [Calling the binary](#Calling-the-binary)
     *  [Configuring the server](#Configuring-the-server)
-*  [Authors](#Author)
+*  [Using The API](#)
+    *  [Structure an API Call](#)
+    *  [Handle Responses](#)
+    *  [Possible Errors](#)
+*  [API Calls](#)
+    * [GET](#)
+    * [POST](#)
+    * [CHECK](#)
+    * [FETCH](#)
+    * [OPTIONS](#)
+    * [UPDATE](#UPDATE)
+      * [Updating Equipe](#updating-equipe)
+      * [Updating Membre](#updating-membre)
+      * [Updating Productions (or Application Publications)](#updating-productions-or-application-publications)
+*  [Author](#Author)
 ## What is this?
 This is a API server for the LIMEDWorks Website for LIMED Work.
 
@@ -23,8 +37,8 @@ This is a API server for the LIMEDWorks Website for LIMED Work.
 *  Build tools
     *  Clang >= 14.0.6 ( Compiled with Debian 12 on x86_64 & amd64 )
 *  Libraries
-    *  [libsnf >= 0.0.1-alpha (Contact @AbdelhadiSeddar)](https://github.com/AbdelhadiSeddar/SNF)
-    *  [libpq-dev](https://www.postgresql.org/download)
+    *  [~~libsnf >= 0.0.1-alpha~~ (Contact @AbdelhadiSeddar)](https://github.com/AbdelhadiSeddar/SNF)
+    *  [libpq-dev == 16.2-2+b1 ](https://www.postgresql.org/download)
 ### Installation Steps
 *  `Note`: Must be executed as a preveliged user ( use sudo )
 ```c
@@ -133,5 +147,144 @@ The configuration is written in json format.
         "Database Password":    "PASSWORD"
 }
 ```
+# Using The API
+## Structure an API Call
+
+## Handle Responses
+
+## Possible Errors
+
+# API Calls
+`Note 1`: Variables/Actions marked by `*` means they require an administrative login. \
+`Note 2`: \
+-Variables Marked with `#` means that they're Required. ( The Required ones will be used for Search depending on context, the rest are the values to be updated, searched or Checked with). \
+-Variables Marked with `#(COND)` means that they're Required on certain a condition that would be explained in the place of `COND`
+`Note 3`: If you are using a variable that is inside a condition, then the condition variable Must be defined with the corresponding value 
+## GET
+### Getting Some Server Info
+* `URL Path`:  /server_info
+* `Method`: GET
+* `Valid Request Response`: 
+  * `Status`: 200 OK
+  * `Body`:
+  ```json
+  {
+  	"status": "OK",
+  	"MAX_THREADS": 4,
+  	"DATABASE": "Initialized"
+  }
+  ```
+## POST
+## CHECK
+## FETCH
+## OPTIONS
+### Info
+This Method will be used only to handle CORS and respond with a valid response.
+## UPDATE
+### Updating Equipe`*`
+* `URL Path`:  /equipe
+* `Method`: UPDATE
+* `Body Format`:
+```json
+{
+	"auth"# : String, 
+	"numEqp"# : Number,
+	"newnumEqp": Number,
+	"chefEqp" : Number,
+	"intituleEqp" : String,
+	"acronyme": String,
+	"domaine": String
+}
+```
+* `Valid Request Response`: 
+  * `Status`: 200 OK
+  * `Body`:
+  ```json
+  {
+  	"status":	"OK"
+  }
+  ```
+### Updating Membre
+⚠`Warning`: If the member id linked to the "auth" key doesn't match with "idM", the request will be rejected, and wil return an error with errcode `"ERR_AUTHTOKEN_NO_PERMISSION"`
+* `URL Path`:  /membre
+* `Method`: UPDATE
+* `Body Format`:
+```json
+{
+	"auth"# : String,
+	"idM"# : Number,
+	"nomM": String,
+	"prenomM": String,
+	"grade": String,
+	"valide"* : Boolean,
+	"supprime"* : Boolean,
+	"emailM": String,
+	"mdps"#(Required Only if "newmdps" is included ): String,
+	"newmdps": String
+}
+```
+* `Valid Request Response`: 
+  * `Status`: 200 OK
+  * `Body`:
+  ```json
+  {
+  	"status":	"OK"
+  }
+  ```
+### Updating Productions (or Application Publications)
+⚠`Warning`: If the member id linked to the "auth" key doesn't match with any of the contributors of the production, the request will be rejected, and wil return an error with errcode `ERR_AUTHTOKEN_NO_PERMISSION`
+* `URL Path`:  /publie
+* `Method`: UPDATE
+* `Body Format`:
+```json
+{
+	"auth"# : String,
+	"idProd"# : String,
+	"ident": String,
+	"supprimer": Boolean,
+	"typeProd"#(See 'Note 3' in API Calls): One of {"chapitre", 	"communication", "publication", "ouvrage"},
+	//Start if// "typeProd" : "chapitre"
+		"intituleChap": String,
+		"editionChap": Stirng,
+		"lieuPublicationChap": String,
+		"volumeChap": String,
+		"datePublicationChap": "DD-MM-YYYY",
+		"intervalPagesChap": String,
+	//End if//
+	//Start if// "typeProd" : "communication"
+		"titreCom": String,
+		"titreManifestation": String,
+		"dateComDeb": "DD-MM-YYYY",
+		"dateComFin": "DD-MM-YYYY",
+		"lieu": String,
+		"typeCom": String,
+	//End if//
+	//Start if// "typeProd" : "publication"
+		"titrePub":  String,
+		"titreJournal": String,
+		"volumePub":  String,
+		"intervalPagesPub": String,
+		"numPage": String,
+		"datePub": "DD-MM-YYYY",
+		"typePub": String,
+	//End if//
+	//Start if// "typeProd" : "ouvrage"
+		"intituleOuv": String,
+		"editionOuv": String,
+		"lieuOuv": String,
+		"volumeOuv": String,
+		"datePublicationOuv":   "DD-MM-YYYY",
+		"nbrPages": Number,
+	//End if//
+}
+```
+* `Valid Request Response`: 
+  * `Status`: 200 OK
+  * `Body`:
+  ```json
+  {
+  	"status":	"OK"
+  }			
+  ```
 ## Author
--  This Part of the LIMEDWorks Project ( the API-Server ) is authored/maintained by [Abdelhadi Seddar](https://github.com/AbdelhadiSeddar).
+-  This Part of the **LIMEDWorks** Project ( the API-Server ) is authored/maintained by [**Abdelhadi Seddar**](https://github.com/AbdelhadiSeddar).
