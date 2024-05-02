@@ -37,10 +37,12 @@ cJSON *FETCH_login(int *status, REQUEST *Rqst)
     goto skip;
   CheckDBReturn(re)
   skip:;
-  cJSON_AddItemToObject(root, "login", n ? cJSON_CreateTrue() : cJSON_CreateFalse() );
+  
+    char *token;
   if(n)
   {
-    char *token;
+    cJSON_AddItemToObject(root, "login", cJSON_CreateTrue());
+    cJSON_AddItemToObject(root, "admin", cJSON_CreateFalse());
     //TODO: HAndle DIED TOKENS
     if(auth_login(&token, l[0]->ID, email, mdps, 0) < 0)
       return handler_gen_ERR_AUTHTOKEN_GET_FAIL(root, status);
@@ -56,6 +58,20 @@ cJSON *FETCH_login(int *status, REQUEST *Rqst)
     cJSON_AddItemToObject(obj, "emailM", cJSON_CreateString(l[0]->EMAIL));
 
     cJSON_AddItemToObject(root, "info", obj);
+  }
+  else
+  {
+    re = db_pg_chck_admin(email, mdps);
+    CheckDBReturn(re)
+    if(re) {
+      cJSON_AddItemToObject(root, "login", cJSON_CreateTrue());
+      cJSON_AddItemToObject(root, "admin", cJSON_CreateTrue());
+      if(auth_login(&token, -1, email, mdps, 1) < 0)
+        return handler_gen_ERR_AUTHTOKEN_GET_FAIL(root, status);
+      cJSON_AddItemToObject(root, "auth", cJSON_CreateString(token));
+    } else {
+      cJSON_AddItemToObject(root, "login", cJSON_CreateFalse());
+    }
   }
   return root;
 }

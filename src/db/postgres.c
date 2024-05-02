@@ -814,7 +814,7 @@ int db_pg_chck_admin(
     mult++;
   }
   
-  len = strlen(__DB_PG_QUERY_CHECK_TYPE_VAR) + totlen + 2;
+  len = strlen(__DB_PG_QUERY_CHECK_TYPE_VAR) + totlen + 10;
   char *Query = calloc(len, sizeof(char));
   snprintf(Query, len, __DB_PG_QUERY_CHECK_TYPE_VAR, "Admin", cond); 
   

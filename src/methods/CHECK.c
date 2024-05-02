@@ -11,10 +11,18 @@ cJSON *CHECK_auth(int *status, REQUEST* Rqst)
   CheckStringExistance("auth")
   char *auth = cJSON_GetStringValue(arg);
 
-  int re = auth_get_id(auth);
-  if(re <= 0)
-    return handler_gen_ERR_AUTHTOKEN_INVALID(root, status);
-  int idM[] = { re };
+  int re;
+  int id = auth_get_id(auth);
+  int isadmind = auth_check_admin(auth);
+  if(id <= 0) {
+    if(isadmind <= 0)
+      return handler_gen_ERR_AUTHTOKEN_INVALID(root, status);
+    else {
+      cJSON_AddItemToObject(root, "admin", cJSON_CreateTrue());
+      return root;
+    }
+  } 
+  int idM[] = { id };
   int n = 0;
   PERSONNE ** l = NULL;
 
@@ -36,6 +44,7 @@ cJSON *CHECK_auth(int *status, REQUEST* Rqst)
     return handler_gen_ERR_AUTHTOKEN_INVALID(root, status);
   CheckDBReturn(re);
 
+  cJSON_AddItemToObject(root, "admin", cJSON_CreateFalse());
   cJSON* obj = cJSON_CreateObject();
 
   cJSON_AddItemToObject(obj, "idPers", cJSON_CreateNumber(l[0]->ID));

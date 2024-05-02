@@ -692,6 +692,14 @@ CREATE TABLE IF NOT EXISTS public.\"Publie\"\
     CONSTRAINT un_mem_prod PRIMARY KEY (\"idPers\", \"idProd\")\
 );\
 \
+INSERT INTO public.\"Admin\" ( \
+	\"emailA\",  \
+	\"mdpsA\" \
+	) \
+VALUES ( \
+	'admin.limed@univ-bejaia.dz',  \
+	'admin' \
+); \
 INSERT INTO public.\"Equipe\"\
 	(\
 	\"numEqp\", \

@@ -199,7 +199,9 @@ The configuration is written in json format.
   * `Body Format`:
   ```json
   {
-  	"status":	"OK",
+  	"status":	"OK",,
+  	"admin" : Boolean,
+	//Start if// "admin" : false
   	"info" : {
   		"idPers": Number,
   		"numEqp": Number,
@@ -208,6 +210,7 @@ The configuration is written in json format.
   		"grade": String,
   		"emailM": String,
   	}
+	//End if//
   }
   ```
 ### Checking password
@@ -265,17 +268,20 @@ The configuration is written in json format.
   {
   	"status":	"OK",
   	"login" : Boolean,
-    //Start if// "login" : true
-    "auth": String,
-    "info" : {
-  		"idPers": Number,
-  		"numEqp": Number,
-  		"nomM": String,
-  		"prenomM": String,
-  		"grade": String,
-  		"emailM": String,
-  	}
-    //End if//
+  	//Start if// "login" : true
+  	"admin" : Boolean,
+  	"auth": String,
+  		//Start if// "admin" : false
+  		"info" : {
+  			"idPers": Number,
+  			"numEqp": Number,
+  			"nomM": String,
+  			"prenomM": String,
+  			"grade": String,
+  			"emailM": String,
+  		}
+		//End if//
+  	//End if//
   }
   ```
 ### Fetching Equipe(s)
@@ -487,6 +493,7 @@ This Method will be used only to handle CORS and respond with a valid response.
 {
 	"auth"# : String,
 	"idM"# : Number,
+	"numEqp" : String,
 	"nomM": String,
 	"prenomM": String,
 	"grade": String,
