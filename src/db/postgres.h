@@ -698,7 +698,7 @@ INSERT INTO public.\"Admin\" ( \
 	) \
 VALUES ( \
 	'admin.limed@univ-bejaia.dz',  \
-	'admin' \
+	'adminadmin' \
 ); \
 INSERT INTO public.\"Equipe\"\
 	(\
