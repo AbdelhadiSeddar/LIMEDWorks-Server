@@ -3996,7 +3996,7 @@ int db_pg_updt_personne(
     form[mult] = __DB_PG_FORMAT_STRING;
     mult++;
   }
-  if(NumEqp > -1)
+  if(NumEqp >= -1)
   {
     totlen += strlen("\"numEqp\"=$NN") + (prev || mult  ? 2 : 0);
     bzero(arg, 31 * sizeof(char));
@@ -4004,6 +4004,12 @@ int db_pg_updt_personne(
     strncat(cond, arg, 31); 
   }
 
+  if(!(prev || mult))
+  {
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END
+    return -2;
+  }
   
   len = strlen(__DB_PG_QUERY_UPDT_TYPE_VAR) + totlen + 10 + strlen("'idPers' = $NN AND 'typePers'='externe';");
   char *Query = calloc(len, sizeof(char));
@@ -4135,8 +4141,9 @@ int db_pg_updt_production(
 
   if(!mult && !prev)
   {
-    totlen += 5;
-    strcat(cond, "TRUE ");
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END
+    return -2; 
   }
 
   len = strlen(__DB_PG_QUERY_UPDT_TYPE_VAR) + totlen + 10 + strlen("\"idProd\"=$NNNN  ");
@@ -4290,6 +4297,12 @@ int db_pg_updt_chapitre(
     form[mult] = __DB_PG_FORMAT_STRING;
     mult++;
   }
+  if(!(mult))
+  {
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END
+    return -2;
+  }
 
   len = strlen(__DB_PG_QUERY_UPDT_TYPE_VAR) + totlen + 10 + strlen("\"idProd\"=$NNNN  ");
   char *Query = calloc(len, sizeof(char));
@@ -4437,7 +4450,12 @@ int db_pg_updt_communication(
     form[mult] = __DB_PG_FORMAT_STRING;
     mult++;
   }
-  
+  if(!( mult))
+  {
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END
+    return -2;
+  }
   len = strlen(__DB_PG_QUERY_UPDT_TYPE_VAR) + totlen + 15 + strlen("\"idProd\"=$NNNN  ");
   char *Query = calloc(len, sizeof(char));
   snprintf(Query, len, __DB_PG_QUERY_UPDT_TYPE_VAR, "Communication", cond); 
@@ -4582,7 +4600,12 @@ int db_pg_updt_ouvrage(
     form[mult] = __DB_PG_FORMAT_BINARY;
     mult++;
   }
-    
+  if(!(mult))
+  {
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END
+    return -2;
+  }
   len = strlen(__DB_PG_QUERY_UPDT_TYPE_VAR) + totlen + 15 + strlen("\"idProd\"=$NNNN  ");
   char *Query = calloc(len, sizeof(char));
   snprintf(Query, len, __DB_PG_QUERY_UPDT_TYPE_VAR, "Ouvrage", cond); 
@@ -4740,7 +4763,12 @@ int db_pg_updt_publication(
     form[mult] = __DB_PG_FORMAT_STRING;
     mult++;
   }
-  
+  if(!( mult))
+  {
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END
+    return -2;
+  }
   len = strlen(__DB_PG_QUERY_UPDT_TYPE_VAR) + totlen + 15 + strlen("\"idProd\"=$NNNN  ");
   char *Query = calloc(len, sizeof(char));
   snprintf(Query, len, __DB_PG_QUERY_UPDT_TYPE_VAR, "Publication", cond); 

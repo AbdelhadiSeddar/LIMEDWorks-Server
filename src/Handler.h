@@ -59,6 +59,7 @@ extern cJSON* handler_gen_ERR_DB_UNINITIALIZED(cJSON* root, int *status);
 extern cJSON* handler_gen_ERR_DB_CON_GET_FAIL(cJSON* root, int *status);
 extern cJSON* handler_gen_ERR_DB_UNHANDLED(cJSON* root, int *status);
 extern cJSON* handler_gen_ERR_DB_QUERY_FAIL(cJSON* root, int *status);
+extern cJSON* handler_gen_ERR_DB_QUERY_EMPTY(cJSON *root, int *status);
 extern cJSON* handler_gen_ERR_DB_NOT_FOUND(cJSON* root, int *status);
 extern cJSON* handler_gen_ERR_AUTHTOKEN_GET_FAIL(cJSON *root, int *status);
 extern cJSON* handler_gen_ERR_AUTHTOKEN_INVALID(cJSON *root, int *status);
@@ -121,6 +122,8 @@ if(!cJSON_IsArray(arg)) \
       return handler_gen_ERR_DB_NOT_FOUND(root, status); \
     case -3:\
       return handler_gen_ERR_DB_QUERY_FAIL(root, status); \
+    case -2: \
+      return handler_gen_ERR_DB_QUERY_EMPTY(root, status); \
     case -1:\
       return handler_gen_ERR_DB_CON_GET_FAIL(root, status); \
     case 0: \

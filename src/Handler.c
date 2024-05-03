@@ -211,6 +211,15 @@ cJSON* handler_gen_ERR_DB_QUERY_FAIL(cJSON *root, int *status)
   root = handler_generateInvalidationJSON(ERR_DB_QUERY_FAIL);
   return root;
 }
+cJSON* handler_gen_ERR_DB_QUERY_EMPTY(cJSON *root, int *status)
+{
+  if(root == NULL)
+    cJSON_Delete(root);
+
+  *status = 500;
+  root = handler_generateInvalidationJSON(ERR_DB_QUERY_FAIL);
+  return root;
+}
 cJSON* handler_gen_ERR_DB_NOT_FOUND(cJSON* root, int *status)
 {
   if(root == NULL)
@@ -583,7 +592,7 @@ void handler_initialize()
     A->NAME = "equipe";
     A->F = POST_equipe;
     A ->NEXT = POINTER_A;
-    A->auth =   1; // TODO: UPDATE TO AUTH 2 when ADMIN is setup
+    A->auth =   2; 
     POINTER_A = A;
 
     A = calloc(1, sizeof(ACTION));
