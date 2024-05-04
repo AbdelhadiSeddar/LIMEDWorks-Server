@@ -2201,9 +2201,9 @@ int db_pg_get_personne(
   }
   if(Supprime > -1)
   {
-    totlen += strlen("\"supprimer\"=FALSE ")+ (prev ? 5 : 0);
+    totlen += strlen("\"supprime\"=FALSE ")+ (prev ? 5 : 0);
     bzero(arg, 32 * sizeof(char));
-    snprintf(arg, 32, "%s\"valide\"=%s ", prev || mult ? " AND " : "", !!Supprime ? "TRUE" : "FALSE");
+    snprintf(arg, 32, "%s\"supprime\"=%s ", prev || mult ? " AND " : "", !!Supprime ? "TRUE" : "FALSE");
     strncat(cond, arg, 32); 
     prev = totlen;
   }

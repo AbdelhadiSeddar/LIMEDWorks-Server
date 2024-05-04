@@ -150,11 +150,10 @@ int main()
   );
   if(re != 1)
     exit(EXIT_FAILURE);
-
+/*
   for(int i = 0 ; i < n ; i++)
   {
     printf("Ouvrage ID: %"PRIx64"\n", OUVS[i]->ID);
-    printf("\t- Valide %s\n", OUVS[i]->VALIDE ? "TRUE": "FALSE");
     printf("\t- Supprime %s\n", OUVS[i]->SUPPRIMER ? "TRUE" : "FALSE");
     printf("\t- IDENTIFIANT %s\n", OUVS[i]->IDENTIFIANT);
     printf("\t- Type Productions %s\n", OUVS[i]->TYPEPROD);
@@ -164,7 +163,7 @@ int main()
     printf("\t- Date Fin Communication %s", ctime(&(OUVS[i]->DATE)));
     printf("\t- Lieu Ouvrage %s\n", OUVS[i]->LIEU);
     printf("\t- Nombre Pages %d\n", OUVS[i]->NPAGES);
-  }
+  }*/
 
   id = db_pg_new_production("IDE PUB", "publication");
   printf("Added Product %"PRIx64"\n", id);

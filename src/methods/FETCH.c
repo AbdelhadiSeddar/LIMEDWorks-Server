@@ -62,8 +62,8 @@ cJSON *FETCH_login(int *status, REQUEST *Rqst)
   else
   {
     re = db_pg_chck_admin(email, mdps);
-    CheckDBReturn(re)
-    if(re) {
+    
+    if(re == 1) {
       cJSON_AddItemToObject(root, "login", cJSON_CreateTrue());
       cJSON_AddItemToObject(root, "admin", cJSON_CreateTrue());
       if(auth_login(&token, -1, email, mdps, 1) < 0)
@@ -146,7 +146,7 @@ cJSON* FETCH_membre(int *status, REQUEST *Rqst)
   cJSON* arg;
   char* expected;
 
-  int id = -1, nids = -1, numEqp = -2 , valide = -1, supprime = -1;
+  int id = -1, nids = 0, numEqp = -2 , valide = -1, supprime = -1;
   char *nomM = NULL, *prenomM = NULL, *grade= NULL, *emailM = NULL;
 
   if(Rqst-> BODY)

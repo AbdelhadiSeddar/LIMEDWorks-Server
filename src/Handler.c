@@ -86,7 +86,7 @@ void handle_request(int socket, REQUEST *Rqst)
     }
 
 
-    if(act->auth == 2 && !auth_check_admin(arg->string))
+    if(act->auth == 2 && auth_check_admin(arg->valuestring) != 1)
     {
       handler_sendInvalid(socket, 400, ERR_AUTHTOKEN_NO_PERMISSION);
       return;

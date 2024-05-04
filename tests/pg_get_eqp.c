@@ -27,6 +27,7 @@ int main()
     (
       &nEquipes, 
       &Equipes, 
+      NULL,
       -1, 
       NULL,
       -1,
@@ -39,12 +40,13 @@ int main()
   {
     prints(Equipes, nEquipes);
   }
-
+  int i[]= { 99 };
   res = db_pg_get_equipes
     (
       &nEquipes, 
       &Equipes, 
-      99, 
+      (i),
+      1,
       NULL,
       -1,
       NULL,
