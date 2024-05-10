@@ -36,7 +36,6 @@ struct ACTION_t
 struct REQUEST_t
 {
     char *METHOD;
-    char *TYPE;
     char *URL;
     char *ACTION;
     cJSON *HEADERS;

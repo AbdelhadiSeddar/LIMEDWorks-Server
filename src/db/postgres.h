@@ -7,8 +7,8 @@
 #include <string.h>
 #include "../lib/cJSON.h"
 
-#include "libpq-fe.h"
-#include "postgres_ext.h"
+#include <postgresql/libpq-fe.h>
+#include <postgresql/postgres_ext.h>
 #include "structs.h"
 #include "../vars.h"
 

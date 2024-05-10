@@ -1,6 +1,6 @@
 #include "postgres.h"
-#include "libpq-fe.h"
 #include "structs.h"
+#include <postgresql/libpq-fe.h>
 #include <netinet/in.h>
 #include <pthread.h>
 #include <semaphore.h>
@@ -2158,8 +2158,8 @@ int db_pg_get_personne(
   __DB_PG_CONN_INIS
   __DB_PG_TABLES_INIS(7+ (nPersonnes < 0 ? 0 : nPersonnes))
 
-  char cond[32 * 7+ (nPersonnes < 0 ? 0 : nPersonnes)]; bzero(cond, 32*7+ (nPersonnes < 0 ? 0 : nPersonnes));
-  char arg[32];
+  char cond[128 * (7+ (nPersonnes < 0 ? 0 : nPersonnes))]; bzero(cond, 128*(7+ (nPersonnes < 0 ? 0 : nPersonnes)));
+  char arg[128];
   int mult = 0;
   int len, totlen = 0;
 
@@ -2177,15 +2177,15 @@ int db_pg_get_personne(
       strncat(cond, arg, 32);
     }
     else {
-      bzero(arg, 32 * sizeof(char));
-      snprintf(arg, 32, "\"idPers\" IN (");
-      strncat(cond, arg, 32);
+      bzero(arg, 128 * sizeof(char));
+      snprintf(arg, 128, "\"idPers\" IN (");
+      strncat(cond, arg, 128);
       nums2 = calloc(nPersonnes, sizeof(int));
       for(int i  = 0 ; i < nPersonnes ; i++)
       {
         bzero(arg, 32 * sizeof(char));
         snprintf(arg, 32, "%s%d", i == 0 ? "": ", ", IDPersonnes[i]);
-        strncat(cond, arg, 32);
+        strncat(cond, arg, 128);
     
       }
       strcat(cond, ")");
@@ -2314,6 +2314,7 @@ int db_pg_get_personne(
     int ideq_t = PQfnumber(res, "\"numEqp\"");
 	  int nom_t = PQfnumber(res, "\"nomPers\"");
 	  int prenom_t = PQfnumber(res, "\"prenomPers\"");
+	  int typepers_t = PQfnumber(res, "\"typePers\"");
 	  int email_t = PQfnumber(res, "\"emailM\"");
 	  int grade_t = PQfnumber(res, "\"grade\"");
     for (int i = 0; i < *nReturns; i++) {
@@ -2323,15 +2324,15 @@ int db_pg_get_personne(
 	    strcpy((*Returns)[i]->NOM ,PQgetvalue(res, i, nom_t));
       (*Returns)[i]->PRENOM = calloc(PQgetlength(res, i, prenom_t)+1, sizeof(char));
 	    strcpy((*Returns)[i]->PRENOM ,PQgetvalue(res, i, prenom_t));
-      if(!strcmp("membre", typepers))
+      (*Returns)[i]->TYPEPERS= calloc(PQgetlength(res, i, typepers_t)+1, sizeof(char));
+	    strcpy((*Returns)[i]->TYPEPERS ,PQgetvalue(res, i, typepers_t));
+      if(!strcmp("membre", (*Returns)[i]->TYPEPERS))
       {
         (*Returns)[i]->IDEq = atoi(PQgetvalue(res, i, ideq_t));
         (*Returns)[i]->EMAIL = calloc(PQgetlength(res, i, email_t)+1, sizeof(char));
 	      strcpy((*Returns)[i]->EMAIL ,PQgetvalue(res, i, email_t));
         (*Returns)[i]->GRADE= calloc(PQgetlength(res, i, grade_t)+1, sizeof(char));
 	      strcpy((*Returns)[i]->GRADE ,PQgetvalue(res, i, grade_t));
-        (*Returns)[i]->TYPEPERS= calloc(PQgetlength(res, i, grade_t)+1, sizeof(char));
-	      strcpy((*Returns)[i]->TYPEPERS ,PQgetvalue(res, i, grade_t));
       }
     }
   }
@@ -2421,14 +2422,16 @@ int db_pg_get_publie(
   }
   __DB_PG_CONN_INIS
   __DB_PG_TABLES_INIS(3 + (nPersonnes < 0 ? 0 : nPersonnes)+ (nProductions < 0 ? 0 : nProductions ))
-  char cond[64 * 3]; bzero(cond, 64*3);
-  char arg[64];
+  char cond[128 * (3 + (nPersonnes < 0 ? 0 : nPersonnes)+ (nProductions < 0 ? 0 : nProductions ))]; 
+  bzero(cond, 128*(3 + (nPersonnes < 0 ? 0 : nPersonnes)+ (nProductions < 0 ? 0 : nProductions )));
+  char arg[128];
   int mult = 0;
   int len, totlen = 0;
 
   int64_t arg1, *nums1;
   int arg2, *nums2;
-	if(nProductions >= 1)
+  int64_t arg3, arg4;
+  if (nProductions >= 1)
   {
     totlen += strlen("\"idProd\"") + nProductions > 1 ? strlen(" IN ()")+ sizeof(char) * 9 * nProductions : strlen("= $NNNNNN");
     if(nProductions == 1)
@@ -2447,13 +2450,13 @@ int db_pg_get_publie(
     else {
       bzero(arg, 32 * sizeof(char));
       snprintf(arg, 32, "\"idProd\" IN (");
-      strncat(cond, arg, 32);
+      strncat(cond, arg, 128);
       nums1 = calloc(nProductions, sizeof(int64_t));
       for(int i  = 0 ; i < nProductions ; i++)
       {
         bzero(arg, 32 * sizeof(char));
         snprintf(arg, 32, "%s$%d", i == 0 ? "": ", ", mult+1);
-        strncat(cond, arg, 32);
+        strncat(cond, arg, 128);
     
 	      types[mult] = __DB_PG_OID_BIGINT;
 	      nums1[i] = htonll(IDProductions[i]);
@@ -2491,9 +2494,9 @@ int db_pg_get_publie(
   }
   if(DateDebut != -1)
   {
-    totlen += strlen("\"date\"=$NN") + DateFin > -1 ? strlen("(> AND date <= $NN)") : 0;
+    totlen += strlen("\"date\"=$NN") + DateFin != -1 ? strlen("(> AND date <= $NN)") : 0;
     bzero(arg, 64 * sizeof(char));
-    if(DateFin == -1)
+    if(DateFin != -1)
       snprintf(
         arg,
         64, 
@@ -2513,7 +2516,7 @@ int db_pg_get_publie(
     strncat(cond, arg, 64);
     
     types[mult] = __DB_PG_OID_BIGINT;
-    int64_t arg3 = htonll(DateDebut);
+    arg3 = htonll(DateDebut);
     args[mult] = (char *)&arg3;
     lens[mult] = sizeof(int64_t);
     form[mult] = __DB_PG_FORMAT_BINARY;
@@ -2521,7 +2524,7 @@ int db_pg_get_publie(
     if(DateFin != -1)
     {
       types[mult] = __DB_PG_OID_BIGINT;
-      int64_t arg4 = htonll(DateFin);
+      arg4 = htonll(DateFin);
       args[mult] = (char *)&arg4;
       lens[mult] = sizeof(int64_t);
       form[mult] = __DB_PG_FORMAT_BINARY;
@@ -3689,7 +3692,7 @@ int db_pg_get_publication(
   }
 
   *nReturns = PQntuples(res);
-  if(*nReturns >= 1)
+  if (*nReturns >= 1)
   {
     *Returns = calloc(*nReturns, sizeof(PUBLICATION *));
     int idprod_t = PQfnumber(res, "\"idProd\"");
@@ -3702,7 +3705,7 @@ int db_pg_get_publication(
     int type_t = PQfnumber(res, "\"type\"");
     for (int i = 0; i < *nReturns; i++) {
       (*Returns)[i] = calloc(1, sizeof(PUBLICATION));
-      (*Returns)[i]->ID = atoi(PQgetvalue(res, i, idprod_t));
+      (*Returns)[i]->ID = atoll(PQgetvalue(res, i, idprod_t));
       (*Returns)[i]->TITREPUB = calloc(PQgetlength(res, i, titrepub_t)+1, sizeof(char));
       strcpy((*Returns)[i]->TITREPUB ,PQgetvalue(res, i, titrepub_t));
       (*Returns)[i]->TITREJRNL = calloc(PQgetlength(res, i, titrejrnl_t)+1, sizeof(char));
@@ -3734,7 +3737,7 @@ int db_pg_get_publication(
       *nReturns,
       NULL,
       -1,
-      NULL
+      "publication"
     );
     if(re != 1)
       return re;

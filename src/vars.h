@@ -5,6 +5,8 @@
 #define _GNU_SOURCE
 #endif
 
+#define CONFIG "/etc/LWAS.conf"
+#define TMP_PATH "/var/tmp/LWAS/"
 
 #pragma region Variables
 extern int _PORT;

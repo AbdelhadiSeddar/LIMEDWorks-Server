@@ -10,8 +10,6 @@
 #include <string.h>
 #include <strings.h>
 
-#define CONFIG "/etc/LWAS.conf"
-
 int _PORT = 3414;
 int _MAX_QUEUE = 1000;
 int __MAX_THREADS = 4;
@@ -252,7 +250,15 @@ char *convert_time(int64_t i) {
   struct tm *tm;
   tm = localtime(&i);
 
-  strftime(re, 26, "%Y-%m-%d", tm);
+  strftime(re, 26, "%d-%m-%Y", tm);
+  return re;
+}
+char *convert_time_extra(int64_t i) {
+  char * re = calloc(sizeof(re), 26);
+  struct tm *tm;
+  tm = localtime(&i);
+
+  strftime(re, 26, "%d-%m-%Y_%H:%M:%S", tm);
   return re;
 }
 char* ltoa(int64_t i)

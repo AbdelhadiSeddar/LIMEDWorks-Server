@@ -157,7 +157,7 @@ cJSON *UPDATE_publie(int *status, REQUEST *Rqst)
 
   if(Rqst->BODY)
   {
-    CheckArrayExistance("idProd")
+    CheckStringExistance("idProd")
     idProd = strtoll(cJSON_GetStringValue(arg), NULL, 10);
 
     $$CheckStringExistance("ident")
