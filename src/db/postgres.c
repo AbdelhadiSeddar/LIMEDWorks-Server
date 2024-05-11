@@ -3259,6 +3259,7 @@ int db_pg_get_communication(
 
   __DB_PG_FREE_RESULT
   __DB_PG_CONN_END
+  if(*nReturns)
   {
     int n;
     int64_t* IDProds= calloc(sizeof(int64_t), *nReturns);
@@ -3483,6 +3484,7 @@ int db_pg_get_ouvrage(
   }
   __DB_PG_FREE_RESULT
   __DB_PG_CONN_END
+  if(*nReturns)
   {
     int n;
     int64_t* IDProds= calloc(sizeof(int64_t), *nReturns);
@@ -3723,11 +3725,12 @@ int db_pg_get_publication(
   } 
   __DB_PG_FREE_RESULT
   __DB_PG_CONN_END
+  if(*nReturns)
   {
     int n;
     int64_t* IDProds= calloc(sizeof(int64_t), *nReturns);
     for (int i = 0; i < *nReturns; i++) 
-      IDProds[i] =  (*Returns)[i]->ID;
+      IDProds[i] = (*Returns)[i]->ID;
     
     int re = db_pg_get_production(
       nReturns,
@@ -3879,6 +3882,81 @@ int db_pg_updt_equipe(
   __DB_PG_FREE_RESULT
   __DB_PG_CONN_END
   return re;
+}
+int db_pg_updt_admin(
+    int IDAdmin,
+    const char *Mdps
+)
+{
+  if(IDAdmin >= 1)
+  {
+    int r = db_pg_chck_membre(IDAdmin, NULL, NULL, NULL, NULL, NULL);
+    if(r != 1)
+      return !r ? -4 : r;
+  }
+  __DB_PG_CONN_INIS
+  __DB_PG_TABLES_INIS(8)
+
+  char cond[32 * 8]; bzero(cond, 32*8);
+  char arg[32];
+  int mult = 0;
+  int len, totlen = 0;
+
+  int arg1;
+  int * nums2;
+  int prev = 0;
+  
+  if(Mdps != NULL)
+  {
+    totlen += strlen("\"mdpsA\"=$NN") + (prev || mult ? 2 : 0); 
+    bzero(arg, 32 * sizeof(char));
+    snprintf(arg, 32, "%s\"mdpsA\"=$%d", prev || mult ? ", " : "", mult+1);
+    strncat(cond, arg, 32); 
+
+    types[mult] = __DB_PG_OID_TEXT;
+    args[mult] = (char *)Mdps;
+    lens[mult] = 0;
+    form[mult] = __DB_PG_FORMAT_STRING;
+    mult++;
+  }
+
+  if(!(prev || mult))
+  {
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END
+    return -2;
+  }
+  
+  len = strlen(__DB_PG_QUERY_UPDT_TYPE_VAR) + totlen + 10 + strlen("'idPers' =  $NN;");
+  char *Query = calloc(len, sizeof(char));
+  snprintf(Query, len, __DB_PG_QUERY_UPDT_TYPE_VAR, "Admin", cond);
+
+  bzero(arg, 32 * sizeof(char));
+  snprintf(arg, 32, "\"idPers\"= %d;", IDAdmin);
+  strncat(Query, arg, 32);
+
+  res = PQexecParams(
+    con,
+    Query,
+    mult,
+    types,
+    __DB_PG_CAST_ARGS_TABLE args,
+    lens,
+    form,
+    __DB_PG_FORMAT_STRING
+  );
+  free(Query);
+  if(PQresultStatus(res) != PGRES_COMMAND_OK)
+  {
+    printf("Error : %s\n", PQerrorMessage(con));
+    __DB_PG_FREE_RESULT
+    __DB_PG_CONN_END;
+    return -3;
+  }
+
+  __DB_PG_FREE_RESULT
+  __DB_PG_CONN_END
+  return 1;
 }
 //NOTE: Never Call this function directly unless you know what you're doing!
 int db_pg_updt_personne(

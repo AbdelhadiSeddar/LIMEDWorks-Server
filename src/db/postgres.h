@@ -324,6 +324,10 @@ extern int db_pg_updt_equipe(
   const char* Acronym,
   const char* Domaine
 );
+extern int db_pg_updt_admin(
+    int IDAdmin,
+    const char *Mdps
+);
 extern int db_pg_updt_membre(
     int IDPersonne,
     int Valide,
@@ -333,8 +337,7 @@ extern int db_pg_updt_membre(
     const char *Prenom,
     const char *Grade,
     const char *Email,
-    const char *Mdps
-);
+    const char *Mdps);
 extern int db_pg_updt_externe(
   int IDPersonne,
   const char *Nom,

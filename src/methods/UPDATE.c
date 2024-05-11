@@ -119,11 +119,12 @@ cJSON* UPDATE_membre(int *status, REQUEST *Rqst)
     $$End
   }
 
-  int re = db_pg_updt_membre(id, valide, supprime, numEqp, nomM, prenomM, grade, emailM, nmdps);
+  int re = isAdmin ? 
+      db_pg_updt_membre(id, valide, supprime, numEqp, nomM, prenomM, grade, emailM, nmdps) 
+      : db_pg_updt_admin(1, nmdps);
   CheckDBReturn(re)
-  auth_change_passwd(
-    cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(Rqst->BODY, "auth"))
-    , nmdps);
+      auth_change_passwd(
+          cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(Rqst->BODY, "auth")), nmdps);
   return root;
 }
 

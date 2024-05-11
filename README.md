@@ -485,7 +485,8 @@ This Method will be used only to handle CORS and respond with a valid response.
   }
   ```
 ### Updating Membre
-⚠`Warning`: If the member id linked to the "auth" key doesn't match with "idM", the request will be rejected, and wil return an error with errcode `ERR_AUTHTOKEN_NO_PERMISSION`
+⚠`Warning`: If the member id linked to the "auth" key doesn't match with "idM", the request will be rejected, and wil return an error with errcode `ERR_AUTHTOKEN_NO_PERMISSION` </br>
+ℹ `Note`: If you wanna update the admin, you must login as the admin, and set `idM` = -1 and set `mdps` & `newmdps` values 
 * `URL Path`:  /membre
 * `Method`: UPDATE
 * `Body Format`:
