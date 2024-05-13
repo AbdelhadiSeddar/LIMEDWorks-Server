@@ -4,18 +4,20 @@ LOW_ACRONYM:= lwas
 CC := c11
 COMPILER := clang --std=$(CC)
 
-C_FLAGS := -g -lsnf -lm -luuid -lpthread -lpq
+C_FLAGS := -gdwarf-4 -lsnf -lm -luuid -lpthread -lpq
 C_INCLUDE_DIR :=  -I$(shell pg_config --includedir)
 CURRENT_PATH = $(shell pwd)/
 
 OUT_PATH := $(CURRENT_PATH)bin/
-LIB_PATH := $(CURRENT_PATH)src/lib/
 SRC_PATH := $(CURRENT_PATH)src/
+LIB_PATH := $(CURRENT_PATH)src/lib/
+GEN_PATH := $(CURRENT_PATH)src/gen/
 TST_PATH := $(CURRENT_PATH)tests/
 
 C_FILES := $(wildcard $(SRC_PATH)*.c)
 C_DB_FILES := $(wildcard $(SRC_PATH)db/*.c)
 C_LIB_FILES := $(wildcard $(LIB_PATH)*.c)
+C_GEN_FILES := $(wildcard $(GEN_PATH)*.c)
 C_METHODS_FILES := $(wildcard $(SRC_PATH)methods/*.c)
 .SILENT:
 
@@ -31,16 +33,16 @@ ifeq (,$(wildcard $(OUT_PATH)))
 endif
 
 build: check_buildpath 
-	$(COMPILER) main.c $(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_METHODS_FILES)  -o $(OUT_PATH)$(ACRONYM) $(C_FLAGS) $(C_INCLUDE_DIR) 
+	$(COMPILER) main.c $(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_GEN_FILES) $(C_METHODS_FILES)  -o $(OUT_PATH)$(ACRONYM) $(C_FLAGS) $(C_INCLUDE_DIR) 
 
 buildsan: check_buildpath
-	$(COMPILER) main.c $(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_METHODS_FILES) -fsanitize=address -static-libsan -o $(OUT_PATH)$(ACRONYM) $(C_FLAGS) $(C_INCLUDE_DIR)
+	$(COMPILER) main.c $(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_GEN_FILES) $(C_METHODS_FILES) -fsanitize=address -static-libsan -o $(OUT_PATH)$(ACRONYM) $(C_FLAGS) $(C_INCLUDE_DIR)
 
 run: build
 	$(OUT_PATH)$(ACRONYM) --debug
 
 san: buildsan
-	$(OUT_PATH)$(ACRONYM)
+	$(OUT_PATH)$(ACRONYM) --debug
 
 gdb: build
 	gdb $(OUT_PATH)$(ACRONYM)
@@ -51,16 +53,25 @@ clean:
 
 t_%:
 	$(COMPILER) $(TST_PATH)$(patsubst t_%,%, $@).c \
-	$(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_METHODS_FILES) \
+	$(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_GEN_FILES) $(C_METHODS_FILES) \
 	$(C_FLAGS) $(C_INCLUDE_DIR) \
 	-o $(TST_PATH)$@.out
 	$(TST_PATH)$@.out
+sant_%:
+	$(COMPILER) $(TST_PATH)$(patsubst sant_%,%, $@).c \
+	$(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_GEN_FILES) $(C_METHODS_FILES) \
+	$(C_FLAGS) $(C_INCLUDE_DIR) \
+	-fsanitize=address -static-libsan -o $(TST_PATH)$@.out
+	$(TST_PATH)$@.out
 gdbt_%:
 	$(COMPILER) $(TST_PATH)$(patsubst gdbt_%,%, $@).c \
-	$(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_METHODS_FILES) \
+	$(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_GEN_FILES) $(C_METHODS_FILES) \
 	$(C_FLAGS) $(C_INCLUDE_DIR) \
 	-o $(TST_PATH)$@.out
 	gdb $(TST_PATH)$@.out
+
+gen_canvas_pdf:
+	wkhtmltopdf --enable-local-file-access file://$(GEN_PATH)gen_canva_html_example.html $(OUT_PATH)gen_canva_html_example.pdf
 
 install:
 	echo "Note: Execute this in SUDO or ROOT, also make sure You have SNF(>= 0.0.1-alpha) and libpq Installed";	

@@ -45,12 +45,13 @@ This is a API server for the LIMEDWorks Website for LIMED Work.
     * [PostgreSQL 16.2](https://www.postgresql.org/download) (Please Connect to an empty Databse if you're first time installing).
 *  Build tools
     *  Clang >= 14.0.6 ( Compiled with Debian 12 on x86_64 & amd64 )
+	*  [wkhtmltopdf == 0.12.6 ](https://wkhtmltopdf.org/downloads.html)
 *  Libraries
     *  [~~libsnf >= 0.0.1-alpha~~ (Contact @AbdelhadiSeddar)](https://github.com/AbdelhadiSeddar/SNF)
     *  [libpq-dev == 16.2-2+b1 ](https://www.postgresql.org/download)
 ### Installation Steps
 *  `Note`: Must be executed as a preveliged user ( use sudo )
-```c
+```bash
   make install
 ```
 Wait for Compilation to finish and then start the server ( See [Getting Started](#Getting-Started) )
