@@ -29,6 +29,11 @@ void *handle_clients(void *arg)
 
 void handle_request(int socket, REQUEST *Rqst)
 { 
+  if(!__AUTH_INIT)
+  {
+    handler_sendInvalid(socket, 500, ERR_AUTHTOKEN_UNINITIALIZED);
+    return;
+  } 
   METHOD *meth = handler_getMethod(Rqst->METHOD);
   if(meth == NULL)
   {
@@ -38,16 +43,20 @@ void handle_request(int socket, REQUEST *Rqst)
       OPTIONS_handle_preflight(socket);
     return;
   }
-  if(!__AUTH_INIT)
-  {
-    handler_sendInvalid(socket, 500, ERR_AUTHTOKEN_UNINITIALIZED);
-    return;
-  } 
+  
   if(Rqst->ACTION == NULL)
   {
     handler_sendInvalid(socket, 412, ERR_NO_ACTION);
     return;
   }
+
+
+  if (!strcmp(Rqst->ACTION, "pdf") && !strcmp(Rqst->METHOD, "GET"))
+  {
+    handler_get_tmpfile(socket, 0, Rqst);
+    return;
+  }
+
   ACTION *act = handler_getAction(meth, Rqst->ACTION);
   if(act == NULL)
   {
@@ -102,6 +111,57 @@ void handle_request(int socket, REQUEST *Rqst)
 
   handler_sendResponse(socket, status, result);
   cJSON_free(result);
+}
+
+void handler_get_tmpfile(int socket, int status, REQUEST *Rqst)
+{
+  char *url = Rqst->URL, *p1;
+  if(!__DEBUG_MODE)
+  {
+    p1 = strchrnul(url, '/');
+    if(*p1 == '\0')
+    {
+      handler_sendInvalid(socket, 403, ERR_AUTHTOKEN_NEEDED);
+      return;
+    }
+    url = p1 + 1;
+    char *str = calloc(40, sizeof(char));
+    strncpy(str, url, 36);
+    if(auth_check_admin(str) != 1)
+    {
+      handler_sendInvalid(socket, 403, ERR_AUTHTOKEN_NO_PERMISSION);
+      return;
+    }
+    free(str);
+  }
+  p1 = strchrnul(url, '/');
+  if(*p1 == '\0')
+  {
+    handler_sendInvalid(socket, 400, ERR_FILENAME_MISSNG);
+    return;
+  }
+  url = p1 + 1;
+  char *str = calloc(strlen(TMP_PATH) + strlen(url) + 5, sizeof(char));
+  strcpy(str, TMP_PATH);
+  strncat(str, url, strchrnul(url, '/') - url);
+  printf("%s\n", str);
+
+  FILE *f = fopen(str, "r");
+  if(f == NULL)
+  {
+    printf(strerror(errno));
+    handler_sendInvalid(socket, 404, ERR_FILENOTFOUND);
+    return;
+  }
+  fseek(f, 0, SEEK_END);
+  long len = ftell(f);
+  rewind(f);
+
+  char* cnf = calloc(len+1, sizeof(char));
+  fread((unsigned char *)cnf, len, 1, f);
+
+  handler_sendFile(socket, 200, len, (unsigned char *)cnf, __PDF_TITLE);
+  return;
 }
 
 void handler_sendResponse(int socket, int status, cJSON *Response)
@@ -288,6 +348,23 @@ void handler_sendInvalid(int socket, int status, char *Invalidity_Reason)
     cJSON *root = handler_generateInvalidationJSON(Invalidity_Reason);
     handler_sendResponse(socket, status, root);
     cJSON_free(root);
+}
+
+void handler_sendFile(int socket, int status, int len, const unsigned char *cont, char *title)
+{
+  if (socket < 0)
+    return;
+
+  send(
+    socket,
+    handler_generateFileResponse(
+      status,
+      "pdf",
+      len,
+      cont,
+      title),
+    __BUFFER_SIZE,
+    0);
 }
 
 REQUEST *handler_parseHTTP(const char *Request)
@@ -513,6 +590,24 @@ char *handler_generateResponse(int status, const char *MIME, const char *Respons
              MIME, strlen(Response), Response);
     return re;
 }
+char *handler_generateFileResponse(int status, const char *MIME, long size, const unsigned char *Content, const char *FileName)
+{
+    char *re = calloc(__BUFFER_SIZE, sizeof(char));
+
+    snprintf(re, __BUFFER_SIZE,
+             "HTTP/1.1 %d %s\r\n"
+             "Access-Control-Allow-Origin: https://%s \r\n"
+             "Content-Type: application/%s\r\n"
+             "Content-Disposition: attachment; filename=\"%s.%s\"\r\n"
+             "Content-length: %lu\r\n\r\n"
+             ,
+             status, getStatusText(status),
+             __FRONT_URL,
+             MIME, 
+             FileName, MIME, size);
+    memcpy(STR_END(re), Content, size);
+    return re;
+}
 
 METHOD *handler_getMethod(const char *Method)
 {
@@ -636,7 +731,21 @@ void handler_initialize()
     A->auth = 1;
     A ->NEXT = POINTER_A;
     POINTER_A = A;
-     
+    
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "generate_canvas";
+    A->F = FETCH_generate_canvas;
+    A->auth = 2;
+    A ->NEXT = POINTER_A;
+    POINTER_A = A;
+
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "list_pdf";
+    A->F = FETCH_list_pdf;
+    A->auth = 2;
+    A ->NEXT = POINTER_A;
+    POINTER_A = A;
+
     M->SUB = POINTER_A;
   }
   POINTER_M ->NEXT = M;
