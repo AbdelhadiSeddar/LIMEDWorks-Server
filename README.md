@@ -470,7 +470,7 @@ The configuration is written in json format.
   }
   ```
 ### Fetching list of generated PDFs*
-* `URL Path`:  /list_pdfs
+* `URL Path`:  /list_pdf
 * `Method`: FETCH
 * `Body Format`:
 ```json
