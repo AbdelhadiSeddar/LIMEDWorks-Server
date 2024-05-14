@@ -1,9 +1,13 @@
 #include "FETCH.h"
 #include "../auth.h"
+#include "../lib/tinydir.h"
 #include "../db/postgres.h"
+#include "../gen/gen_canva_html.h"
+#include "../gen/gen_canva_pdf.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 
 cJSON *FETCH_login(int *status, REQUEST *Rqst)
 {
@@ -835,6 +839,63 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
   }
 
   cJSON_AddItemToObject(root, "productions", publ_arr);
+
+  return root;
+}
+
+cJSON *FETCH_generate_canvas(int *status, REQUEST *Rqst)
+{
+  cJSON *root = handler_generateValidationJSON();
+  cJSON *arg;
+  char *expected;
+
+  CheckNumberExistance("year")
+  int year = cJSON_GetNumberValue(arg);
+  time_t t = time(NULL);
+
+  gen_html_out(year, __PDF_TITLE, &t);
+  char **r = gen_pdf_out(__PDF_TITLE, &t);
+
+  cJSON_AddItemToObject(root, "Result", cJSON_CreateString(r[0]));
+  if(!strcmp(r[0], "Generation Succeded"))
+    cJSON_AddItemToObject(root, "Filename", cJSON_CreateString(strrchr(r[1], '/') +1));
+
+  return root;
+}
+
+cJSON *FETCH_list_pdf(int *status, REQUEST *Rqst)
+{
+  cJSON *root = handler_generateValidationJSON();
+  cJSON *arg;
+  char *expected;
+
+  tinydir_dir dir;
+  tinydir_open(&dir, TMP_PATH);
+
+  cJSON *arr = cJSON_CreateArray();
+  while (dir.has_next)
+  {
+  	tinydir_file file;
+  	tinydir_readfile(&dir, &file);
+    if(!strcmp(file.extension, "pdf"))
+    {
+      struct stat st;
+      FILE *f = fopen(file.path, "r+");
+      printf("%s\n", file.path);
+      stat(file.path, &st);
+      cJSON *obj = cJSON_CreateObject();
+
+      cJSON_AddItemToObject(obj, "Name", cJSON_CreateString(file.name));
+      cJSON_AddItemToObject(obj, "Size", cJSON_CreateNumber(st.st_size));
+      
+      cJSON_AddItemToArray(arr, obj);
+    }
+
+    tinydir_next(&dir);
+  }
+  cJSON_AddItemToObject(root, "Files", arr);
+
+  tinydir_close(&dir);
 
   return root;
 }

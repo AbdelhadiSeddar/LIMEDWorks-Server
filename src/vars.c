@@ -27,6 +27,8 @@ char *__DB_DATABASE = "LIMEDWorks";
 char *__DB_USERNAME = "CLIENT";
 char *__DB_PASSWORD = "PASSWORD";
 
+char *__PDF_TITLE = "Productions_Scientifiques";
+
 int __DEBUG_MODE = 0;
 
 cJSON* vars_get_JSON_var(cJSON* root, const char* name)
@@ -54,6 +56,7 @@ void vars_default()
   cJSON_AddItemToObject(root, "Database Name", cJSON_CreateString(__DB_DATABASE));
   cJSON_AddItemToObject(root, "Database Username", cJSON_CreateString(__DB_USERNAME));
   cJSON_AddItemToObject(root, "Database Password", cJSON_CreateString(__DB_PASSWORD));
+  cJSON_AddItemToObject(root, "PDF Title", cJSON_CreateString(__PDF_TITLE));
 
   FILE *f = fopen(CONFIG, "w+");
   if(f == NULL)
@@ -194,6 +197,14 @@ void vars_load()
   }
   __DB_PASSWORD = calloc(strlen(c->valuestring) + 1, sizeof(char));
   strcpy(__DB_PASSWORD, c->valuestring);
+  c = vars_get_JSON_var(root, "PDF Title");
+  if (!cJSON_IsString(c) || *( strchrnul(cJSON_GetStringValue(c), ' ') ) == ' '  )
+  {
+    fprintf(stderr, "Variable \"PDF Title\" must be a string and must'nt contain whitespaces\n");
+    exit(EXIT_FAILURE);
+  }
+  __PDF_TITLE = calloc(strlen(c->valuestring) + 1, sizeof(char));
+  strcpy(__PDF_TITLE, c->valuestring);
 
   cJSON_Delete(root);
   return;

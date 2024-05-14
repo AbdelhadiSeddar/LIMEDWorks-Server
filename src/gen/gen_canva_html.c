@@ -29,7 +29,7 @@ char *gen_html_out(int Year, const char *FILENAME, time_t *Time)
     return "Filename Empty";
 
   char *html = gen_html(Year);
-  char *t = convert_time(time(Time));
+  char *t = convert_time_extra(time(Time));
 
   char *full_name = calloc(1024, sizeof(char));
 

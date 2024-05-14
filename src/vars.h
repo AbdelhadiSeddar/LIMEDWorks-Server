@@ -29,7 +29,9 @@ extern char *__DB_DATABASE;
 extern char *__DB_USERNAME;
 extern char *__DB_PASSWORD;
 
-extern int __DEBUG_MODE; 
+extern char *__PDF_TITLE;
+
+extern int __DEBUG_MODE;
 #pragma endregion
 
 #pragma region Variables-Related Functions
@@ -37,6 +39,7 @@ extern void arg_load();
 extern void vars_load();
 extern int64_t parse_time(const char* Date);
 extern char *convert_time(int64_t i);
+extern char *convert_time_extra(int64_t i);
 #pragma endregion
 
 #pragma region Error Codes
@@ -86,6 +89,10 @@ extern char *convert_time(int64_t i);
 /// Error: Authentification System is Uninitialized
 #define ERR_AUTHTOKEN_UNINITIALIZED "ERR_AUTHTOKEN_UNINITIALIZED"
 
+/// Error: Filename is missing
+#define ERR_FILENAME_MISSNG "ERR_FILENAME_MISSING"
+/// Error: File wasn't found
+#define ERR_FILENOTFOUND "ERR_FILE_NOTFOUND"
 #pragma endregion
 
 // Used to convert 64-Bit Integers from Machine Byte Order into Network Byte Order (and vise versa)

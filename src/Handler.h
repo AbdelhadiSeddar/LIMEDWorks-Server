@@ -12,6 +12,9 @@
 #include "lib/cJSON.h"
 #include "vars.h"
 
+#include "gen/gen_canva_html.h"
+#include "gen/gen_canva_pdf.h"
+
 
 typedef struct METHOD_t METHOD;
 typedef struct ACTION_t ACTION;
@@ -66,10 +69,14 @@ extern cJSON* handler_gen_ERR_AUTHTOKEN_DIED(cJSON *root, int *status);
 extern cJSON* handler_gen_ERR_AUTHTOKEN_UNINITIALIZED(cJSON *root, int *status);
 extern cJSON* handler_gen_ERR_AUTHTOKEN_NO_PERMISSION(cJSON *root, int *status);
 
+extern void handler_get_tmpfile(int socket, int status, REQUEST *Rqst);
+
 extern void handler_sendResponse(int socket, int status, cJSON *response);
 extern void handler_sendInvalid(int socket, int status, char *Invalidity_Reason);
+extern void handler_sendFile(int socket, int status, int len, const unsigned char *cont, char *title);
 
 extern REQUEST *handler_parseHTTP(const char *Request);
+extern char *handler_generateFileResponse(int status, const char *MIME, long size, const unsigned char *Content, const char *FileName);
 extern char *handler_generateResponse(int status, const char *MIME, const char *Response);
 
 extern METHOD *handler_getMethod(const char *Method);

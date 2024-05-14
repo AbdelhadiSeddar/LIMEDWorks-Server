@@ -17,6 +17,7 @@
 *  [API Calls](#api-calls)
     * [GET](#get)
       * [Getting Some Server Info](#getting-some-server-info)
+      * [Getting a generated PDF](#getting-a-generated-pdf)
     * [POST](#post)
     * [CHECK](#check)
       * [Checking AUTH Token](#checking-auth-token)
@@ -27,6 +28,8 @@
       * [Fetching Equipe(s)](#fetching-equipes)
       * [Fetching Membre(s)](#fetching-membres)
       * [Fetching Production(s)](#fetching-productions)
+	  * [Fetching list of generated PDFs](#fetching-list-of-generated-pdfs)
+	  * [Generate the PDF](#generate-the-pdf)
     * [OPTIONS](#options)
       * [About](#about)
     * [UPDATE](#UPDATE)
@@ -141,6 +144,7 @@ The configuration is written in json format.
     *  `Database Name`: Database's name in the  `PostgresSQL` DBMS. `default: LIMEDWorks`
     *  `Database Username`: `PostgresSQL` DBMS's username that has been granted permission in the `public` Schema to create, alter and insert. `default: CLIENT`
     *  `Database Password`: `PostgresSQL` DBMS's password ( for given username ) `default: PASSWORD`
+	*  `PDF Title`: The title for the generated pdf's (without extension), it must'nt contain any whitespaces `default: Productions_Scientifiques` 
   
 *  Default Config `/etc/LWAS.conf`
 ```json
@@ -154,7 +158,8 @@ The configuration is written in json format.
         "Database Port":        5433,
         "Database Name":        "LIMEDWorks",
         "Database Username":    "CLIENT",
-        "Database Password":    "PASSWORD"
+        "Database Password":    "PASSWORD",
+		"PDF Title":	"Productions_Scientifiques"
 }
 ```
 # Using The API
@@ -184,6 +189,12 @@ The configuration is written in json format.
   	"DATABASE": "Initialized"
   }
   ```
+### Getting a generated PDF
+* `URL Path`:  /pdf/<Auth (Must be Ignored if in debug mode)>/<PDF Filename>
+* `Method`: GET
+* `Valid Request Response`: 
+  * `Status`: 200 OK
+  * `Body`: PDF
 ## POST
 ## CHECK
 ### Checking Auth Token
@@ -456,6 +467,51 @@ The configuration is written in json format.
   		.
   		.
   	]
+  }
+  ```
+### Fetching list of generated PDFs*
+* `URL Path`:  /list_pdfs
+* `Method`: FETCH
+* `Body Format`:
+```json
+{
+	"auth"# : String,
+}
+```
+* `Valid Request Response`: 
+  * `Status`: 200 OK
+  * `Body Format`:
+  ```json
+  {
+  	"status":	"OK",
+  	"Files": [
+  	  { 
+  		"Name":	String,
+  		"Size":	Number (in Bytes)
+  	  }, 
+  	  .
+  	  .
+  	],
+  }
+  ```
+### Generate the PDF*
+* `URL Path`:  /generate_canvas
+* `Method`: FETCH
+* `Body Format`:
+```json
+{
+	"auth"# : String,
+	"year":	Number
+}
+```
+* `Valid Request Response`: 
+  * `Status`: 200 OK
+  * `Body Format`:
+  ```json
+  {
+  	"status":	"OK",
+  	"Result": String,
+  	"Filename": (Exists Only if Result == "Generation Succeded"): String
   }
   ```
 ## OPTIONS
