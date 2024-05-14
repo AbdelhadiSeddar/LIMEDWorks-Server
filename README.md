@@ -190,7 +190,7 @@ The configuration is written in json format.
   }
   ```
 ### Getting a generated PDF
-* `URL Path`:  /pdf/<Auth (Must be Ignored if in debug mode)>/<PDF Filename>
+* `URL Path`:  /pdf/<Auth (Must be Ignored if in debug mode)>/<PDF_Filename>
 * `Method`: GET
 * `Valid Request Response`: 
   * `Status`: 200 OK
