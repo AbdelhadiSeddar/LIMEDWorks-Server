@@ -3927,12 +3927,12 @@ int db_pg_updt_admin(
     return -2;
   }
   
-  len = strlen(__DB_PG_QUERY_UPDT_TYPE_VAR) + totlen + 10 + strlen("'idPers' =  $NN;");
+  len = strlen(__DB_PG_QUERY_UPDT_TYPE_VAR) + totlen + 10 + strlen("'idA' =  $NN;");
   char *Query = calloc(len, sizeof(char));
   snprintf(Query, len, __DB_PG_QUERY_UPDT_TYPE_VAR, "Admin", cond);
 
   bzero(arg, 32 * sizeof(char));
-  snprintf(arg, 32, "\"idPers\"= %d;", IDAdmin);
+  snprintf(arg, 32, "\"idA\"= %d;", IDAdmin);
   strncat(Query, arg, 32);
 
   res = PQexecParams(
@@ -4222,12 +4222,11 @@ int db_pg_updt_production(
 
   if(!mult && !prev)
   {
-    __DB_PG_FREE_RESULT
     __DB_PG_CONN_END
     return -2; 
   }
 
-  len = strlen(__DB_PG_QUERY_UPDT_TYPE_VAR) + totlen + 10 + strlen("\"idProd\"=$NNNN  ");
+  len = strlen(__DB_PG_QUERY_UPDT_TYPE_VAR) + totlen + 10 + 128;
   char *Query = calloc(len, sizeof(char));
   snprintf(Query, len, __DB_PG_QUERY_UPDT_TYPE_VAR, "Production", cond); 
   
@@ -4683,7 +4682,6 @@ int db_pg_updt_ouvrage(
   }
   if(!(mult))
   {
-    __DB_PG_FREE_RESULT
     __DB_PG_CONN_END
     return -2;
   }

@@ -119,7 +119,7 @@ cJSON* UPDATE_membre(int *status, REQUEST *Rqst)
     $$End
   }
 
-  int re = isAdmin ? 
+  int re = !isAdmin ? 
       db_pg_updt_membre(id, valide, supprime, numEqp, nomM, prenomM, grade, emailM, nmdps) 
       : db_pg_updt_admin(1, nmdps);
   CheckDBReturn(re)
@@ -208,7 +208,7 @@ cJSON *UPDATE_publie(int *status, REQUEST *Rqst)
         lieu = cJSON_GetStringValue(arg);
         $$End
         $$CheckStringExistance("typeCom")
-        typep = cJSON_GetStringValue(arg);
+        type = cJSON_GetStringValue(arg);
         $$End
       }
       else if(!strcmp(typep, "publication"))
@@ -232,7 +232,7 @@ cJSON *UPDATE_publie(int *status, REQUEST *Rqst)
         Date1 = parse_time(cJSON_GetStringValue(arg));
         $$End
         $$CheckStringExistance("typePub")
-        typep = cJSON_GetStringValue(arg);
+        type = cJSON_GetStringValue(arg);
         $$End
       }
       else if(!strcmp(typep, "ouvrage"))
@@ -300,8 +300,9 @@ cJSON *UPDATE_publie(int *status, REQUEST *Rqst)
     ident,
     (const char **)&typeout);
   CheckDBReturn(re)
-  if(strcmp(typep, typeout))
-    return handler_gen_ERR_INVALID_ARG(root, status, "typeProd", "type production confusion");
+      printf("[%s] [%s]\n", typep, typeout);
+  if (strcmp(typep, typeout))
+    return handler_gen_ERR_INVALID_ARG(root, status, "typeProd", "type production confusion pos1");
 
   if(!strcmp(typep, "chapitre")) {
     re = db_pg_updt_chapitre(
@@ -337,10 +338,10 @@ cJSON *UPDATE_publie(int *status, REQUEST *Rqst)
       type
     );
   }
-  else if(!strcmp(typep, "publication")) {
+  else if(!strcmp(typep, "ouvrage")) {
     re = db_pg_updt_ouvrage(
       idProd, 
-      interval1, 
+      intitule, 
       edition, 
       lieu, 
       volume, 
@@ -349,7 +350,7 @@ cJSON *UPDATE_publie(int *status, REQUEST *Rqst)
     );
   }
   else
-    return handler_gen_ERR_INVALID_ARG(root, status, "typeProd", "type production confusion");
+    return handler_gen_ERR_INVALID_ARG(root, status, "typeProd", "type production confusion pos2");
   CheckDBReturn(re)
 
   return root;

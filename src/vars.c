@@ -269,6 +269,8 @@ char *convert_time_extra(int64_t i) {
   struct tm *tm;
   tm = localtime(&i);
 
+  tm->tm_mon++;
+  tm->tm_mday++;
   strftime(re, 26, "%d-%m-%Y_%H:%M:%S", tm);
   return re;
 }

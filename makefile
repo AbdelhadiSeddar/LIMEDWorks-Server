@@ -80,6 +80,7 @@ install:
 	echo "Preparing binary"
 	if [ -f " $(GLOBAL_BIN_PATH)$(ACRONYM) " ]; then rm $(GLOBAL_BIN_PATH)$(ACRONYM); fi;
 	if [ -f "$(GLOBAL_BIN_PATH)$(LOW_ACRONYM)" ]; then rm $(GLOBAL_BIN_PATH)$(LOW_ACRONYM); fi;
+	if [ -f " $(GLOBAL_TMP_PATH)$(ACRONYM) " ]; then rm $(GLOBAL_TMP_PATH)$(ACRONYM); fi;
 	mv $(OUT_PATH)$(ACRONYM) $(GLOBAL_BIN_PATH)$(ACRONYM)
 	ln -s $(GLOBAL_BIN_PATH)$(ACRONYM) $(GLOBAL_BIN_PATH)$(LOW_ACRONYM)
 	echo "Preparing folders"
