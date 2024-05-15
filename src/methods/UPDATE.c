@@ -304,6 +304,10 @@ cJSON *UPDATE_publie(int *status, REQUEST *Rqst)
     (const char **)&typeout);
   if(re != -2 && re != -3 )
     CheckDBReturn(re)
+
+  if(typep == NULL) {
+    return root;
+  }
   if (typeout != NULL && strcmp(typep, typeout))
     return handler_gen_ERR_INVALID_ARG(root, status, "typeProd", "type production confusion pos1");
 

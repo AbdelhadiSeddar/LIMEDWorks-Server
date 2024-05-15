@@ -149,7 +149,6 @@ void handler_get_tmpfile(int socket, int status, REQUEST *Rqst)
   FILE *f = fopen(str, "r");
   if(f == NULL)
   {
-    printf(strerror(errno));
     handler_sendInvalid(socket, 404, ERR_FILENOTFOUND);
     return;
   }
