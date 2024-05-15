@@ -118,13 +118,16 @@ cJSON* UPDATE_membre(int *status, REQUEST *Rqst)
       return handler_gen_ERR_INVALID_ARG(root, status, "mdps", "Current Valid password");
     $$End
   }
-
-  int re = !isAdmin ? 
+  int re = id > -1 ? 
       db_pg_updt_membre(id, valide, supprime, numEqp, nomM, prenomM, grade, emailM, nmdps) 
       : db_pg_updt_admin(1, nmdps);
+  if(re == -2 || re == -3 )
+    return root;
   CheckDBReturn(re)
+    if(nmdps != NULL)
       auth_change_passwd(
           cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(Rqst->BODY, "auth")), nmdps);
+
   return root;
 }
 
@@ -293,15 +296,15 @@ cJSON *UPDATE_publie(int *status, REQUEST *Rqst)
   if(n!= 1)
     return handler_gen_ERR_AUTHTOKEN_NO_PERMISSION(root, status);
   }
-  char * typeout;
+  char * typeout = NULL;
   re = db_pg_updt_production(
     idProd, 
     supprimer, 
     ident,
     (const char **)&typeout);
-  CheckDBReturn(re)
-      printf("[%s] [%s]\n", typep, typeout);
-  if (strcmp(typep, typeout))
+  if(re != -2 && re != -3 )
+    CheckDBReturn(re)
+  if (typeout != NULL && strcmp(typep, typeout))
     return handler_gen_ERR_INVALID_ARG(root, status, "typeProd", "type production confusion pos1");
 
   if(!strcmp(typep, "chapitre")) {

@@ -94,6 +94,7 @@
         tables_missing[ntables_missing] = i;
         ntables_missing++;
       }
+      __DB_PG_FREE_RESULT
     }
     printf("Status Base de Donne: %s", status == 2 ? "Normal\n" : ntables_missing < 9 ? "Erreur\n" : "Pas encore definis..");
     if(status < 2)
@@ -116,6 +117,7 @@
       }
       PQclear(res);
       printf(" base de Donnees definis\n");
+      __DB_PG_FREE_RESULT
     }
     __DB_PG_INIT = 1;
     return 0;
@@ -1186,7 +1188,7 @@ int db_pg_chck_production(
   int len, totlen = 0;
   
   int64_t arg1;
-  if(IDProduction > 1)
+  if(IDProduction >= 1)
   {
     totlen += strlen("\"idProd\"=$NN");
     bzero(arg, 32 * sizeof(char));
@@ -1215,7 +1217,6 @@ int db_pg_chck_production(
   }
   if(strlen(cond) == 0)
   {
-    __DB_PG_FREE_RESULT
     __DB_PG_CONN_END
     return 0;
   }
@@ -3845,7 +3846,6 @@ int db_pg_updt_equipe(
 
   if(!mult)
   {
-    __DB_PG_FREE_RESULT
     __DB_PG_CONN_END
     return -5; // NOTE : -5 Return means Nothing To Change.
   }
@@ -3920,9 +3920,8 @@ int db_pg_updt_admin(
     mult++;
   }
 
-  if(!(prev || mult))
+  if(!mult)
   {
-    __DB_PG_FREE_RESULT
     __DB_PG_CONN_END
     return -2;
   }
@@ -4082,12 +4081,12 @@ int db_pg_updt_personne(
     totlen += strlen("\"numEqp\"=$NN") + (prev || mult  ? 2 : 0);
     bzero(arg, 31 * sizeof(char));
     snprintf(arg, 31, "%s\"numEqp\"=%d", prev || mult  ? ", " : "", NumEqp);
-    strncat(cond, arg, 31); 
+    strncat(cond, arg, 31);
+    prev = totlen;
   }
 
   if(!(prev || mult))
   {
-    __DB_PG_FREE_RESULT
     __DB_PG_CONN_END
     return -2;
   }
@@ -4101,14 +4100,9 @@ int db_pg_updt_personne(
   strncat(Query, arg, 32);
 
   bzero(arg, 32 * sizeof(char));
-  snprintf(arg, 32, "\"typePers\"= $%d;", mult +1);
+  snprintf(arg, 32, "\"typePers\"= '%s';", typepers);
   strncat(Query, arg, 32);
 
-  types[mult] = __DB_PG_OID_TEXT;
-  args[mult] = (char *)typepers;
-  lens[mult] = 0;
-  form[mult] = __DB_PG_FORMAT_STRING;
-  mult++;
 
   res = PQexecParams(
     con,
@@ -4379,7 +4373,6 @@ int db_pg_updt_chapitre(
   }
   if(!(mult))
   {
-    __DB_PG_FREE_RESULT
     __DB_PG_CONN_END
     return -2;
   }
@@ -4532,7 +4525,6 @@ int db_pg_updt_communication(
   }
   if(!( mult))
   {
-    __DB_PG_FREE_RESULT
     __DB_PG_CONN_END
     return -2;
   }
@@ -4844,7 +4836,6 @@ int db_pg_updt_publication(
   }
   if(!( mult))
   {
-    __DB_PG_FREE_RESULT
     __DB_PG_CONN_END
     return -2;
   }

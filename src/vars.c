@@ -244,6 +244,7 @@ int64_t parse_time(const char* Date)
       ptra, 
       &ptrb,
       10);
+      10) - 1;
   if(*(ptrb + 1) == '\0')
     return re;
 
@@ -263,6 +264,7 @@ char *convert_time(int64_t i) {
   struct tm *tm;
   tm = localtime(&i);
 
+  tm->tm_mon++;
   strftime(re, 26, "%d-%m-%Y", tm);
   return re;
 }
