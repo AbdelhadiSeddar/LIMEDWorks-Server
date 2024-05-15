@@ -288,7 +288,7 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
       DateA = parse_time(cJSON_GetStringValue(arg));
       $$CheckStringExistance("DateB")
         DateB = parse_time(cJSON_GetStringValue(arg));
-        if(DateB > DateA){
+        if(DateB < DateA){
           return handler_gen_ERR_INVALID_ARG(root, status, "DateB", "DateB mustbe < DateA");
         }    
       $$End

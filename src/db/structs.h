@@ -94,5 +94,9 @@ typedef struct PUBLIE_t {
 extern void free_admin(ADMIN *);
 extern void free_membre(PERSONNE *);
 extern void free_production(PRODUCTION *);
-
+extern void free_chapitre(CHAPITRE *C);
+extern void free_communication(COMMUNICATION *C);
+extern void free_publication(PUBLICATION *C);
+extern void free_ouvrage(OUVRAGE *C);
+extern void free_publie(PUBLIE *P);
 #endif
