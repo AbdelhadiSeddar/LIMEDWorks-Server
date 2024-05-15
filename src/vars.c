@@ -224,8 +224,6 @@ int64_t parse_time(const char* Date)
     return re;
 
   ptrb--;
-  
-  T->tm_mday += strtol(ptra, &ptrb, 10) + 1;
 
   T->tm_mday += strtol(ptra, &ptrb, 10);
 
@@ -240,11 +238,7 @@ int64_t parse_time(const char* Date)
 
   ptrb--;
   
-  T->tm_mon = (int)strtol(
-      ptra, 
-      &ptrb,
-      10);
-      10) - 1;
+  T->tm_mon = (int)strtol( ptra, &ptrb, 10) - 1;
   if(*(ptrb + 1) == '\0')
     return re;
 
