@@ -37,19 +37,23 @@ cJSON *FETCH_login(int *status, REQUEST *Rqst)
     NULL, 
     email, 
     mdps);
+  if(!email) free(email);
+  if(!mdps) free(mdps);
   if(!n)
     goto skip;
   CheckDBReturn(re)
   skip:;
-  
-    char *token;
+  char *token;
   if(n)
   {
     cJSON_AddItemToObject(root, "login", cJSON_CreateTrue());
     cJSON_AddItemToObject(root, "admin", cJSON_CreateFalse());
     //TODO: HAndle DIED TOKENS
     if(auth_login(&token, l[0]->ID, email, mdps, 0) < 0)
+    {
+      free_membres(l, n);
       return handler_gen_ERR_AUTHTOKEN_GET_FAIL(root, status);
+    }
     cJSON_AddItemToObject(root, "auth", cJSON_CreateString(token));
     
     cJSON* obj = cJSON_CreateObject();
@@ -62,6 +66,7 @@ cJSON *FETCH_login(int *status, REQUEST *Rqst)
     cJSON_AddItemToObject(obj, "emailM", cJSON_CreateString(l[0]->EMAIL));
 
     cJSON_AddItemToObject(root, "info", obj);
+    free_membres(l,n);
   }
   else
   {
@@ -71,12 +76,16 @@ cJSON *FETCH_login(int *status, REQUEST *Rqst)
       cJSON_AddItemToObject(root, "login", cJSON_CreateTrue());
       cJSON_AddItemToObject(root, "admin", cJSON_CreateTrue());
       if(auth_login(&token, -1, email, mdps, 1) < 0)
+      {
+        free(token);
         return handler_gen_ERR_AUTHTOKEN_GET_FAIL(root, status);
+      }
       cJSON_AddItemToObject(root, "auth", cJSON_CreateString(token));
     } else {
       cJSON_AddItemToObject(root, "login", cJSON_CreateFalse());
     }
   }
+  free_membres(l,n);
   return root;
 }
 
@@ -122,6 +131,10 @@ cJSON *FETCH_equipe(int *status, REQUEST *Rqst)
   EQUIPE **EQPS;
 
   int re = db_pg_get_equipes(&nEQPS, &EQPS, numEqp, nNumEqp, intitule, ChefEqp, acronym, domaine);
+  if(!numEqp) free(numEqp);
+  if(!intitule) free(intitule);
+  if(!acronym) free(acronym);
+  if(!domaine) free(domaine);
   CheckDBReturn(re)
 
   cJSON * arr = cJSON_CreateArray();
@@ -138,7 +151,7 @@ cJSON *FETCH_equipe(int *status, REQUEST *Rqst)
 
     cJSON_AddItemToArray(arr, obj);
     }
-
+  free_equipes(EQPS, nEQPS);
   cJSON_AddItemToObject(root, "equipes", arr);
 
   return root;
@@ -187,6 +200,12 @@ cJSON* FETCH_membre(int *status, REQUEST *Rqst)
   PERSONNE **list;
   int ids[] = { id };
   int re = db_pg_get_membre(&n, &list, ids, nids, valide, supprime, numEqp, nomM, prenomM, grade, emailM, NULL);
+  if(!nomM) free(nomM);
+  if(!prenomM) free(prenomM);
+  if(!grade) free(grade);
+  if(!emailM) free(emailM);
+  if(re <= 0)
+    free_membres(list, n);
   CheckDBReturn(re)
 
   cJSON* arr = cJSON_CreateArray();
@@ -206,11 +225,14 @@ cJSON* FETCH_membre(int *status, REQUEST *Rqst)
 
     cJSON_AddItemToArray(arr, obj);
   }
+  free_membres(list, n);
   cJSON_AddItemToObject(root, "membres", arr);
 
   return root;
 }
 
+
+// TODO: Improuve memory leaks
 cJSON *FETCH_publie(int *status, REQUEST *Rqst)
 {
   cJSON* root = handler_generateValidationJSON();
@@ -232,6 +254,18 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
   char *titre1 = NULL, *titre2 = NULL, *type = NULL;
   int64_t Date1 = -1, Date2 = -1;
   int npages = 0;
+
+  CHAPITRE **ltype_chap = NULL;
+  int nltype_chap = 0;
+  
+  COMMUNICATION **ltype_com = NULL;
+  int nltype_com = 0;
+
+  PUBLICATION **ltype_pub = NULL;
+  int nltype_pub = 0;
+
+  OUVRAGE **ltype_ouv = NULL;
+  int nltype_ouv = 0;
 
   if(Rqst->BODY)
   {
@@ -557,8 +591,7 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
   else
   {
     n = 0;
-    CHAPITRE **ltype_chap = NULL;
-    int nltype_chap;
+    ltype_chap = NULL;
     re = db_pg_get_chapitre(
         &n, 
         &ltype_chap, 
@@ -576,8 +609,7 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
     nltype += (nltype_chap = n);
 
     n= 0;
-    COMMUNICATION **ltype_com = NULL;
-    int nltype_com = 0;
+    ltype_com = NULL;
     re = db_pg_get_communication(
         &n, 
         &ltype_com, 
@@ -594,8 +626,7 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
     nltype += (nltype_com = n);
     
     n =0;
-    PUBLICATION **ltype_pub = NULL;
-    int nltype_pub = 0;
+    ltype_pub = NULL;
     re = db_pg_get_publication(
         &n, 
         &ltype_pub, 
@@ -613,8 +644,7 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
     nltype += (nltype_pub = n);
 
     n=0;
-    OUVRAGE **ltype_ouv = NULL;
-    int nltype_ouv = 0;
+    ltype_ouv = NULL;
     re = db_pg_get_ouvrage(
         &n, 
         (OUVRAGE ***)&ltype_ouv, 
@@ -636,18 +666,22 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
       ltype[n] = (PRODUCTION *)ltype_chap[i];
       n++;
     }
+    free(ltype_chap);
     for (int i = 0 ; i < nltype_com; i++) {
       ltype[n] = (PRODUCTION *)ltype_com[i];
       n++; 
     }
+    free(ltype_com);
     for (int i = 0; i < nltype_pub; i++) {
       ltype[n] = (PRODUCTION *)ltype_pub[i];
       n++;
     }
+    free(ltype_pub);
     for(int i = 0; i < nltype_ouv; i++) {
       ltype[n] = (PRODUCTION *)ltype_ouv[i];
       n++;
     }
+    free(ltype_ouv);
   }
   
   if(
@@ -661,6 +695,7 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
   {
     nf_prod = nlprods;
     f_prod = lprods;
+    lprods = NULL;
   }
   else
   {
@@ -673,6 +708,9 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
         {
           f_prod[nf_prod] = ltype[u];
           nf_prod++;
+          ltype[u] = NULL;
+          free_production(lprods[i]);
+          lprods[i]= NULL;
           break;
         }
       }
@@ -681,8 +719,8 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
 
   if( nf_prod >= 1)
   {
-    f_publie = calloc(sizeof(PUBLIE *), nf_prod);
-    f_publie_users = calloc(sizeof(int*), nf_prod);
+    f_publie =        calloc(sizeof(PUBLIE *), nf_prod);
+    f_publie_users =  calloc(sizeof(int*), nf_prod);
     nf_publie_users = calloc(sizeof(int), nf_prod);
     nf_publie = 0;
     
@@ -714,6 +752,7 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
               f_publie_users[nf_publie][y] = lpublie[j]->IDPersonne;
               nf_publie_users[nf_publie]++;
               y++;
+              if(u != j) lpublie[j] = NULL;
             }
           }
           nf_publie++;
@@ -722,6 +761,25 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
     }
   }
   gen_arr:;
+
+  // Free useless variables
+
+  if(!idProds) free(idProds);
+  if(!idMs) free(idMs);
+  if(!intitule) free(intitule);
+  if(!edition) free(edition);
+  if(!lieu) free(lieu);
+  if(!volume) free(volume);
+  if(!interval1) free(interval1);
+  if(!interval2) free(interval2);
+  if(!numPage) free(numPage);
+  if(!identifiant) free(identifiant);
+  if(!titre1) free(titre1);
+  if(!titre2) free(titre2);
+  if(!type) free(type);
+  for(int i = 0 ; i < nIdents ; i ++)
+    free(ident[i]);
+  if(nIdents) free(ident);
 
   cJSON * publ_arr = cJSON_CreateArray();
 
@@ -835,6 +893,52 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
         cJSON_AddItemToArray(publ_arr, item);
       }
       }
+    }
+  }
+
+
+  // Free data
+
+  cJSON_Delete(arg);
+
+  free_publies(f_publie, nf_publie);
+  if(nf_publie_users)
+  {
+    for(int i = 0; i < *nf_publie_users ; i++)
+      free(f_publie_users[i]);
+    free(f_publie_users);
+  }
+
+  free_publies(lpublie, nlpublie);
+  if(!publie_prods) free(publie_prods);
+  if(typep)
+  {
+    if(!strcmp(typep, "chapitre"))
+      free_chapitres((CHAPITRE **)ltype, nltype);
+    else if(!strcmp(typep, "communication"))
+      free_communications((COMMUNICATION **)ltype, nltype);
+    else if(!strcmp(typep, "publication"))
+      free_publications((PUBLICATION **)ltype, nltype);
+    else if(!strcmp(typep, "ouvrage"))
+      free_ouvrages((OUVRAGE **)ltype, nltype);
+  }
+  else{
+    n = 0;
+    for(int i = 0; i < nltype_chap; i++) {
+      free_chapitre((CHAPITRE *)ltype[n]);
+      n++;
+    }
+    for (int i = 0 ; i < nltype_com; i++) {
+      free_communication((COMMUNICATION *)ltype[n]);
+      n++; 
+    }
+    for (int i = 0; i < nltype_pub; i++) {
+      free_publication((PUBLICATION *)ltype[n]);
+      n++;
+    }
+    for(int i = 0; i < nltype_ouv; i++) {
+      free_ouvrage((OUVRAGE *)ltype[n]);
+      n++;
     }
   }
 

@@ -138,4 +138,8 @@ if(!cJSON_IsArray(arg)) \
       break; \
   }
 
+
+void free_request(REQUEST *);
+
+
 #endif

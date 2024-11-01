@@ -13,6 +13,17 @@ void free_admin(ADMIN *A)
   }
 }
 
+void free_admins(ADMIN **t, int n)
+{
+  if(!n)
+    return;
+  for(int i = 0; i < n ; i++)
+  {
+    if(t[i])  free_admin(t[i]);
+  }
+  free(t);
+}
+
 void free_membre(PERSONNE *M)
 {
   if(M != NULL)
@@ -31,6 +42,17 @@ void free_membre(PERSONNE *M)
   }
 }
 
+void free_membres(PERSONNE **t, int n)
+{
+  if(!n)
+    return;
+  for(int i = 0; i < n ; i++)
+  {
+    if(t[i])  free_membre(t[i]);
+  }
+  free(t);
+}
+
 void free_equipe(EQUIPE *E)
 {
   if(E != NULL)
@@ -45,6 +67,17 @@ void free_equipe(EQUIPE *E)
   }
 }
 
+void free_equipes(EQUIPE **t, int n)
+{
+  if(!n)
+    return;
+  for(int i = 0; i < n ; i++)
+  {
+    if(t[i])  free_equipe(t[i]);
+  }
+  free(t);
+}
+
 void free_production(PRODUCTION *P)
 {
   if(P != NULL)
@@ -55,6 +88,16 @@ void free_production(PRODUCTION *P)
       free(P->TYPEPROD);
     free(P);
   }
+}
+
+void free_productions(PRODUCTION **t, int n)
+{
+  if(!n || !t)
+    return;
+  for(int i = 0; i < n ; i++){
+    if(t[i]) free_production(t[i]);
+  }
+  free(t);
 }
 
 void free_chapitre(CHAPITRE *C)
@@ -79,6 +122,17 @@ void free_chapitre(CHAPITRE *C)
   }
 }
 
+void free_chapitres(CHAPITRE **t, int n)
+{
+  if(!n)
+    return;
+  for(int i = 0; i < n ; i++)
+  {
+    if(t[i]) free_chapitre(t[i]);
+  }
+  free(t);
+}
+
 void free_communication(COMMUNICATION *C)
 {
   if(C != NULL)
@@ -97,6 +151,17 @@ void free_communication(COMMUNICATION *C)
       free(C->TYPEPROD);
     free(C);
   }
+}
+
+void free_communications(COMMUNICATION **t, int n)
+{
+  if(!n)
+    return;
+  for(int i = 0; i < n ; i++)
+  {
+    if(t[i])  free_communication(t[i]);
+  }
+  free(t);
 }
 
 void free_publication(PUBLICATION *C)
@@ -123,6 +188,17 @@ void free_publication(PUBLICATION *C)
   }
 }
 
+void free_publications(PUBLICATION **t, int n)
+{
+  if(!n)
+    return;
+  for(int i = 0; i < n ; i++)
+  {
+    if(t[i])  free_publication(t[i]);
+  }
+  free(t);
+}
+
 void free_ouvrage(OUVRAGE *C)
 {
   if(C != NULL)
@@ -143,6 +219,17 @@ void free_ouvrage(OUVRAGE *C)
   }
 }
 
+void free_ouvrages(OUVRAGE **t, int n)
+{
+  if(!n)
+    return;
+  for(int i = 0; i < n ; i++)
+  {
+    if(t[i])  free_ouvrage(t[i]);
+  }
+  free(t);
+}
+
 void free_publie(PUBLIE *P)
 {
   if(P != NULL)
@@ -151,25 +238,13 @@ void free_publie(PUBLIE *P)
   }
 }
 
-void free_membres(PERSONNE **l, int n)
+void free_publies(PUBLIE **t, int n)
 {
-  if(l != NULL)
-    for (int i = 0; i < n; i++) {
-      free_membre(l[i]);
-    }
-}
-
-void free_productions(PRODUCTION **l, int n)
-{
-  if(l != NULL)
-    for (int i = 0; i < n; i++) {
-      free_production(l[i]);
-    }
-}
-void free_chapitres(CHAPITRE **l, int n)
-{
-  if(l != NULL)
-    for (int i = 0; i < n; i++) {
-      free_chapitre(l[i]);
-    }
+  if(!n)
+    return;
+  for(int i = 0; i < n ; i++)
+  {
+    if(t[i])  free_publie(t[i]);
+  }
+  free(t);
 }

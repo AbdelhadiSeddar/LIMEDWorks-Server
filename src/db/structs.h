@@ -92,11 +92,29 @@ typedef struct PUBLIE_t {
 } PUBLIE;
 
 extern void free_admin(ADMIN *);
+extern void free_admins(ADMIN **, int);
+
 extern void free_membre(PERSONNE *);
+extern void free_membres(PERSONNE **, int);
+
+extern void free_equipe(EQUIPE *);
+extern void free_equipes(EQUIPE **, int);
+
 extern void free_production(PRODUCTION *);
-extern void free_chapitre(CHAPITRE *C);
-extern void free_communication(COMMUNICATION *C);
-extern void free_publication(PUBLICATION *C);
-extern void free_ouvrage(OUVRAGE *C);
-extern void free_publie(PUBLIE *P);
+extern void free_productions(PRODUCTION **, int);
+
+extern void free_chapitre(CHAPITRE *);
+extern void free_chapitres(CHAPITRE **, int);
+
+extern void free_communication(COMMUNICATION *);
+extern void free_communications(COMMUNICATION **, int);
+
+extern void free_publication(PUBLICATION *);
+extern void free_publications(PUBLICATION **, int);
+
+extern void free_ouvrage(OUVRAGE *);
+extern void free_ouvrages(OUVRAGE **, int);
+
+extern void free_publie(PUBLIE *);
+extern void free_publies(PUBLIE **, int);
 #endif

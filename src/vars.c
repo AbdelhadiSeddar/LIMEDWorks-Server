@@ -214,44 +214,47 @@ void vars_load()
 int64_t parse_time(const char* Date)
 {
   time_t re = 0;
-  struct tm *T = calloc(1, sizeof(struct tm));
   if(Date == NULL)
-    return re;
+    goto skip;
 
+  struct tm *T = calloc(1, sizeof(struct tm));
   char *ptra = (char *)Date;
   char *ptrb = strchrnul(ptra, '-');
   if(ptra == ptrb)
-    return re;
+    goto skip;
 
   ptrb--;
 
   T->tm_mday += strtol(ptra, &ptrb, 10);
 
   if(*(ptrb + 1) == '\0')
-    return re;
+    goto skip;
 
   ptra = ptrb +1;
 
   ptrb = strchrnul(ptra, '-');
   if(ptra == ptrb)
-    return re;
+    goto skip;
 
   ptrb--;
   
   T->tm_mon = (int)strtol( ptra, &ptrb, 10) - 1;
   if(*(ptrb + 1) == '\0')
-    return re;
+    goto skip;
 
   ptra = ptrb +1;
 
   ptrb = strchrnul(ptra, '-');
   if(ptra == ptrb)
-    return re;
+    goto skip;
 
   ptrb--;
   int y = strtol(ptra, &ptrb, 10);
   T->tm_year += y - 1900 ; 
-  return mktime(T);
+  re =  mktime(T);
+  skip:;
+  free(T);
+  return re;
 }
 char *convert_time(int64_t i) {
   char * re = calloc(sizeof(re), 26);

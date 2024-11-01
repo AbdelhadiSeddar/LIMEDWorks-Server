@@ -3,7 +3,7 @@
 #include "vars.h"
 #include <stdlib.h>
 
-thpool *ThreadPool;
+SNF_thpool *ThreadPool;
 
 int SOCKET = 0;
 struct sockaddr_in _SERVER_ADDR;

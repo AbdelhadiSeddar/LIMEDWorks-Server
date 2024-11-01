@@ -4,7 +4,7 @@ LOW_ACRONYM:= lwas
 CC := c11
 COMPILER := clang --std=$(CC)
 
-C_FLAGS := -gdwarf-4 -lsnf -lm -luuid -lpthread -lpq
+C_FLAGS := -gdwarf-4 -l:libsnf.so.0.0.2-alpha -lm -luuid -lpthread -lpq
 C_INCLUDE_DIR :=  -I$(shell pg_config --includedir)
 CURRENT_PATH = $(shell pwd)/
 
@@ -19,7 +19,7 @@ C_DB_FILES := $(wildcard $(SRC_PATH)db/*.c)
 C_LIB_FILES := $(wildcard $(LIB_PATH)*.c)
 C_GEN_FILES := $(wildcard $(GEN_PATH)*.c)
 C_METHODS_FILES := $(wildcard $(SRC_PATH)methods/*.c)
-.SILENT:
+
 
 GLOBAL_BIN_PATH := /usr/bin/
 GLOBAL_TMP_PATH := /var/tmp/
@@ -42,7 +42,8 @@ run: build
 	$(OUT_PATH)$(ACRONYM) --debug
 
 san: buildsan
-	$(OUT_PATH)$(ACRONYM) --debug
+	ASAN_OPTIONS="log_path=bin/asan.log" $(OUT_PATH)$(ACRONYM) --debug
+	chmod -R 755 bin/ 
 
 gdb: build
 	gdb $(OUT_PATH)$(ACRONYM)

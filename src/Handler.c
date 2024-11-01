@@ -23,7 +23,10 @@ void *handle_clients(void *arg)
     char *Buffer = calloc(__BUFFER_SIZE, sizeof(char));
     recv(sock, Buffer, __BUFFER_SIZE, 0);
     REQUEST *Rqst = handler_parseHTTP(Buffer);
+    free(Buffer);
     handle_request(sock, Rqst);
+    free_request(Rqst);
+
     return NULL;
 }
 
@@ -110,7 +113,7 @@ void handle_request(int socket, REQUEST *Rqst)
   }
 
   handler_sendResponse(socket, status, result);
-  cJSON_free(result);
+  cJSON_Delete(result);
 }
 
 void handler_get_tmpfile(int socket, int status, REQUEST *Rqst)
@@ -167,15 +170,18 @@ void handler_sendResponse(int socket, int status, cJSON *Response)
 {
   if (socket < 0 && Response == NULL)
     return;
-
-  send(
-    socket,
-    handler_generateResponse(
+  char * json = cJSON_Print(Response);
+  char * req = handler_generateResponse(
       status,
       "application/json",
-      cJSON_Print(Response)),
-    __BUFFER_SIZE,
+      json);
+  free(json);
+  send(
+    socket,
+    req,
+    strlen(req),
     0);
+    free(req);
 }
 
 cJSON *handler_generateInvalidationJSON(const char *Invalidity_Reason)
@@ -195,7 +201,7 @@ cJSON *handler_generateValidationJSON()
 
 cJSON* handler_gen_ERR_MISSING_ARG(cJSON *root, int *status, const char* arg)
 {
-  if(root == NULL)
+  if(root != NULL)
     cJSON_Delete(root);
 
   *status = 400;
@@ -205,7 +211,7 @@ cJSON* handler_gen_ERR_MISSING_ARG(cJSON *root, int *status, const char* arg)
 }
 cJSON* handler_gen_ERR_INVALID_ARG(cJSON *root, int *status, const char* arg, const char* expected)
 {
-  if(root == NULL)
+  if(root != NULL)
     cJSON_Delete(root);
 
   *status = 400;
@@ -216,7 +222,7 @@ cJSON* handler_gen_ERR_INVALID_ARG(cJSON *root, int *status, const char* arg, co
 }
 cJSON* handler_gen_ERR_EXISTS_ARGUMENTS(cJSON* root, int *status, const char* arg)
 {
-  if(root == NULL)
+  if(root != NULL)
     cJSON_Delete(root);
 
   *status = 400;
@@ -226,7 +232,7 @@ cJSON* handler_gen_ERR_EXISTS_ARGUMENTS(cJSON* root, int *status, const char* ar
 }
 cJSON* handler_gen_ERR_NOEXISTS_ARGUMENTS(cJSON* root, int *status, const char* arg)
 {
-  if(root == NULL)
+  if(root != NULL)
     cJSON_Delete(root);
 
   *status = 400;
@@ -236,7 +242,7 @@ cJSON* handler_gen_ERR_NOEXISTS_ARGUMENTS(cJSON* root, int *status, const char* 
 }
 cJSON* handler_gen_ERR_DB_UNINITIALIZED(cJSON *root, int *status)
 {
-  if(root == NULL)
+  if(root != NULL)
     cJSON_Delete(root);
 
   *status = 500;
@@ -245,7 +251,7 @@ cJSON* handler_gen_ERR_DB_UNINITIALIZED(cJSON *root, int *status)
 }
 cJSON* handler_gen_ERR_DB_CON_GET_FAIL(cJSON *root, int *status)
 {
-  if(root == NULL)
+  if(root != NULL)
     cJSON_Delete(root);
 
   *status = 500;
@@ -254,7 +260,7 @@ cJSON* handler_gen_ERR_DB_CON_GET_FAIL(cJSON *root, int *status)
 }
 cJSON* handler_gen_ERR_DB_UNHANDLED(cJSON *root, int *status)
 {
-  if(root == NULL)
+  if(root != NULL)
     cJSON_Delete(root);
 
   *status = 500;
@@ -263,7 +269,7 @@ cJSON* handler_gen_ERR_DB_UNHANDLED(cJSON *root, int *status)
 }
 cJSON* handler_gen_ERR_DB_QUERY_FAIL(cJSON *root, int *status)
 {
-  if(root == NULL)
+  if(root != NULL)
     cJSON_Delete(root);
 
   *status = 500;
@@ -272,7 +278,7 @@ cJSON* handler_gen_ERR_DB_QUERY_FAIL(cJSON *root, int *status)
 }
 cJSON* handler_gen_ERR_DB_QUERY_EMPTY(cJSON *root, int *status)
 {
-  if(root == NULL)
+  if(root != NULL)
     cJSON_Delete(root);
 
   *status = 500;
@@ -281,7 +287,7 @@ cJSON* handler_gen_ERR_DB_QUERY_EMPTY(cJSON *root, int *status)
 }
 cJSON* handler_gen_ERR_DB_NOT_FOUND(cJSON* root, int *status)
 {
-  if(root == NULL)
+  if(root != NULL)
     cJSON_Delete(root);
 
   *status = 500;
@@ -290,7 +296,7 @@ cJSON* handler_gen_ERR_DB_NOT_FOUND(cJSON* root, int *status)
 }
 cJSON* handler_gen_ERR_AUTHTOKEN_NEEDED(cJSON *root, int *status)
 {
-  if(root == NULL)
+  if(root != NULL)
     cJSON_Delete(root);
 
   *status = 403;
@@ -299,7 +305,7 @@ cJSON* handler_gen_ERR_AUTHTOKEN_NEEDED(cJSON *root, int *status)
 }
 cJSON* handler_gen_ERR_AUTHTOKEN_GET_FAIL(cJSON *root, int *status)
 {
-  if(root == NULL)
+  if(root != NULL)
     cJSON_Delete(root);
 
   *status = 500;
@@ -308,7 +314,7 @@ cJSON* handler_gen_ERR_AUTHTOKEN_GET_FAIL(cJSON *root, int *status)
 }
 cJSON* handler_gen_ERR_AUTHTOKEN_INVALID(cJSON *root, int *status)
 {
-  if(root == NULL)
+  if(root != NULL)
     cJSON_Delete(root);
 
   *status = 403;
@@ -317,7 +323,7 @@ cJSON* handler_gen_ERR_AUTHTOKEN_INVALID(cJSON *root, int *status)
 }
 cJSON* handler_gen_ERR_AUTHTOKEN_DIED(cJSON *root, int *status)
 {
-  if(root == NULL)
+  if(root != NULL)
     cJSON_Delete(root);
 
   *status = 410;
@@ -326,7 +332,7 @@ cJSON* handler_gen_ERR_AUTHTOKEN_DIED(cJSON *root, int *status)
 }
 cJSON* handler_gen_ERR_AUTHTOKEN_UNINITIALIZED(cJSON *root, int *status)
 {
-  if(root == NULL)
+  if(root != NULL)
     cJSON_Delete(root);
 
   *status = 500;
@@ -335,7 +341,7 @@ cJSON* handler_gen_ERR_AUTHTOKEN_UNINITIALIZED(cJSON *root, int *status)
 }
 cJSON* handler_gen_ERR_AUTHTOKEN_NO_PERMISSION(cJSON *root, int *status)
 {
-  if(root == NULL)
+  if(root != NULL)
     cJSON_Delete(root);
 
   *status = 403;
@@ -639,6 +645,19 @@ ACTION *handler_getAction(METHOD *Method, const char *Action)
   return NULL;
 }
 
+void free_request(REQUEST * Req)
+{
+  if(Req == NULL)
+    return;
+  free(Req->METHOD);
+  free(Req->URL);
+  free(Req->ACTION);
+  cJSON_Delete(Req->BODY);
+  cJSON_Delete(Req->HEADERS);
+
+  free(Req);
+}
+
 void handler_initialize()
 {
   if(HEADER_METHOD != NULL)
@@ -661,11 +680,18 @@ void handler_initialize()
     A->auth = 0 ;
 
     POINTER_A = A;
+
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "kill";
+    A->F = GET_kill;
+    A->auth = 0 ;
+    A->NEXT = POINTER_A;
+
+    POINTER_A = A;
     /*
      * Only Since it's the first pointer.
      * */
     M->SUB = POINTER_A;
-
   }
 
   POINTER_M = M;

@@ -44,4 +44,17 @@ cJSON *GET_server_info(int *status, REQUEST* Rqst)
 GET_server_info_END:;
   return root;
 }
+cJSON *GET_kill(int *status, REQUEST* Rqst)
+{
+  cJSON *root = handler_generateValidationJSON();
+  if(__DEBUG_MODE)
+  {
+    exit(EXIT_FAILURE);
+  }
 
+  cJSON_AddStringToObject(root, "result", "UNALLOWED");
+
+
+GET_server_info_END:;
+  return root;
+}
