@@ -488,8 +488,7 @@ The configuration is written in json format.
   	  { 
   		"Name":	String,
   		"Size":	Number (in Bytes),
-		"Date": String,
-		"Date_s": Number
+  		"Date_s": Number
   	  }, 
   	  .
   	  .

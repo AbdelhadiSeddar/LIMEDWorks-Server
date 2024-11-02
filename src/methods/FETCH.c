@@ -1012,7 +1012,6 @@ cJSON *FETCH_list_pdf(int *status, REQUEST *Rqst)
 
       cJSON_AddItemToObject(obj, "Name", cJSON_CreateString(file.name));
       cJSON_AddItemToObject(obj, "Size", cJSON_CreateNumber(st.st_size));
-      cJSON_AddItemToObject(obj, "Date", cJSON_CreateString(convert_time(st.st_ctim.tv_sec)));
       cJSON_AddItemToObject(obj, "Date_s", cJSON_CreateNumber(st.st_ctim.tv_sec));
       
       cJSON_AddItemToArray(arr, obj);
