@@ -4,7 +4,7 @@
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
-
+#include "time.h"
 #define CONFIG "/etc/LWAS.conf"
 #define TMP_PATH "/var/tmp/LWAS/"
 
@@ -17,7 +17,8 @@ extern int __MAX_THREADS;
 extern char *__FRONT_URL;
 #define __DEBUG_URL "api.loc"
 
-extern int   __BUFFER_SIZE;
+extern int   __MAX_HEADER_SIZE;
+extern int   __MAX_FILE_SIZE;
 extern char *__HANDLED_METHODS;
 
 extern int    __MAX_LOGINS;
@@ -38,7 +39,7 @@ extern int __DEBUG_MODE;
 extern void arg_load();
 extern void vars_load();
 extern int64_t parse_time(const char* Date);
-extern char *convert_time(int64_t i);
+extern char *convert_time(time_t i);
 extern char *convert_time_extra(int64_t i);
 #pragma endregion
 

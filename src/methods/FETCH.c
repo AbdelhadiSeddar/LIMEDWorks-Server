@@ -85,7 +85,6 @@ cJSON *FETCH_login(int *status, REQUEST *Rqst)
       cJSON_AddItemToObject(root, "login", cJSON_CreateFalse());
     }
   }
-  free_membres(l,n);
   return root;
 }
 
@@ -703,12 +702,11 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
     f_prod = calloc(sizeof(PRODUCTION *), nlprods);
 
     for (int i = 0; i < nlprods; i++) {
-      for (int u = 0; u < n; u++) {
+      for (int u = 0; u < nltype; u++) {
         if(lprods[i]->ID == ltype[u]->ID)
         {
           f_prod[nf_prod] = ltype[u];
           nf_prod++;
-          ltype[u] = NULL;
           free_production(lprods[i]);
           lprods[i]= NULL;
           break;
@@ -786,113 +784,127 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
   for(int i = 0 ; i < nf_prod ; i++) {
     for(int u = 0 ; u < nf_publie ; u++) {
       for(int j = 0; j < nltype ; j++) {
-      if(f_prod[i]->ID == f_publie[u]->IDProduction && f_prod[i]->ID == ltype[j]->ID)
-      {
-        cJSON *item = cJSON_CreateObject();
-        char * tmp = NULL;
-        tmp = ltoa(f_prod[i]->ID);
-        cJSON_AddItemToObject(item, "idProd", cJSON_CreateString(tmp));
-        cJSON *arr = cJSON_CreateArray();
-        cJSON *extern_arr = cJSON_CreateArray();
-        int y = 0;
-        n = 0;
-        PERSONNE ** nl = NULL;
-        re = db_pg_get_membre(
-            &n, 
-            &nl, 
-            f_publie_users[u], 
-            nf_publie, 
-            -2, 
-            -1,
-            -2, 
-            NULL, 
-            NULL, 
-            NULL, 
-            NULL, 
-            NULL
-          );
-        CheckDBReturn(re)
-        for(int x = 0; x < nf_publie_users[u] ; x++ ) {
-          int insert = 0;
-          for(int f = 0; f < n ; f++) {
-            if(f_publie_users[u][x] == nl[f]->ID) {
-              cJSON *t = cJSON_CreateArray();
-              cJSON_AddItemToArray(t, cJSON_CreateNumber(nl[f]->ID));
-              cJSON_AddItemToArray(t, cJSON_CreateString(nl[f]->NOM));
-              cJSON_AddItemToArray(t, cJSON_CreateString(nl[f]->PRENOM));
-              cJSON_AddItemToArray(arr, t);
-              insert = 1;
-              break;
+        if(f_prod[i]->ID == f_publie[u]->IDProduction && f_prod[i]->ID == ltype[j]->ID)
+        {
+          cJSON *item = cJSON_CreateObject();
+          char * tmp = NULL;
+          tmp = ltoa(f_prod[i]->ID);
+          cJSON_AddItemToObject(item, "idProd", cJSON_CreateString(tmp));
+          cJSON *arr = cJSON_CreateArray();
+          cJSON *extern_arr = cJSON_CreateArray();
+          int y = 0;
+          n = 0;
+          PERSONNE ** nl = NULL;
+          re = db_pg_get_membre(
+              &n, 
+              &nl, 
+              f_publie_users[u], 
+              nf_publie_users[u], 
+              -2, 
+              -1,
+              -2, 
+              NULL, 
+              NULL, 
+              NULL, 
+              NULL, 
+              NULL
+            );
+          CheckDBReturn(re)
+          for(int x = 0; x < nf_publie_users[u] ; x++ ) {
+            int insert = 0;
+            for(int f = 0; f < n ; f++) {
+              if(f_publie_users[u][x] == nl[f]->ID) {
+                cJSON *t = cJSON_CreateArray();
+                cJSON_AddItemToArray(t, cJSON_CreateNumber(nl[f]->ID));
+                cJSON_AddItemToArray(t, cJSON_CreateString(nl[f]->NOM));
+                cJSON_AddItemToArray(t, cJSON_CreateString(nl[f]->PRENOM));
+                cJSON_AddItemToArray(arr, t);
+                insert = 1;
+                break;
+              }
             }
+            if(insert)
+              continue;
           }
-          if(insert)
-            continue;
-        }
-        n = 0;
-        nl = NULL;
-        re = db_pg_get_externe(&n, &nl, f_publie_users[u], nf_publie_users[u], NULL, NULL);
-        CheckDBReturn(re)
-        for(int x = 0; x < nf_publie_users[u] ; x++ ) {
-          int insert =0;
-          for(int f = 0; f < n; f++) {
-            if(f_publie_users[u][x] == nl[f]->ID) {
-              cJSON *t = cJSON_CreateArray();
-              cJSON_AddItemToArray(t, cJSON_CreateString(nl[f]->NOM));
-              cJSON_AddItemToArray(t, cJSON_CreateString(nl[f]->PRENOM));
-              cJSON_AddItemToArray(extern_arr, t);
-              insert += 1;
-              break;
+          n = 0;
+          nl = NULL;
+          re = db_pg_get_externe(&n, &nl, f_publie_users[u], nf_publie_users[u], NULL, NULL);
+          // FIXME: CATASTROFIC if re >= 0 MEMORY LEAK!
+          CheckDBReturn(re)
+          for(int x = 0; x < nf_publie_users[u] ; x++ ) {
+            int insert =0;
+            for(int f = 0; f < n; f++) {
+              if(f_publie_users[u][x] == nl[f]->ID) {
+                cJSON *t = cJSON_CreateArray();
+                cJSON_AddItemToArray(t, cJSON_CreateString(nl[f]->NOM));
+                cJSON_AddItemToArray(t, cJSON_CreateString(nl[f]->PRENOM));
+                cJSON_AddItemToArray(extern_arr, t);
+                insert += 1;
+                break;
+              }
             }
+            if(insert == 1)
+              continue;
           }
-          if(insert == 1)
-            continue;
+          cJSON_AddItemToObject(item, "idMs", arr);
+          cJSON_AddItemToObject(item, "externe", extern_arr);
+          char *r = convert_time(f_publie[u]->Date);
+          cJSON_AddItemToObject(item, "Date", cJSON_CreateString(r));
+          free(r);
+          cJSON_AddItemToObject(item, "supprimer", f_prod[i]->SUPPRIMER ? cJSON_CreateTrue() : cJSON_CreateFalse());
+          cJSON_AddItemToObject(item, "ident", cJSON_CreateString(f_prod[i]->IDENTIFIANT));
+          cJSON_AddItemToObject(item, "typeprod", cJSON_CreateString(f_prod[i]->TYPEPROD));
+          if(!strcmp(f_prod[i]->TYPEPROD, "chapitre"))
+          {
+            cJSON_AddItemToObject(item, "intituleChap", cJSON_CreateString(((CHAPITRE *)ltype[j])->INTITULE));
+            cJSON_AddItemToObject(item, "editionChap", cJSON_CreateString(((CHAPITRE *)ltype[j])->EDITION));
+            cJSON_AddItemToObject(item, "lieuChap", cJSON_CreateString(((CHAPITRE *)ltype[j])->LIEU));
+            cJSON_AddItemToObject(item, "volumeChap", cJSON_CreateString(((CHAPITRE *)ltype[j])->VOLUME));
+            char *r = convert_time(((CHAPITRE *)ltype[j])->DATE);
+            cJSON_AddItemToObject(item, "dateChap", cJSON_CreateString(r));
+            free(r);
+            cJSON_AddItemToObject(item, "intervalPagesChap", cJSON_CreateString(((CHAPITRE *)ltype[j])->INTERVAL));
+          }
+          else if(!strcmp(f_prod[i]->TYPEPROD, "communication"))
+          {
+            cJSON_AddItemToObject(item, "titreCom", cJSON_CreateString(((COMMUNICATION *)ltype[j])->TITRECOM));
+            cJSON_AddItemToObject(item, "titreManifestation", cJSON_CreateString(((COMMUNICATION *)ltype[j])->TITREMAN));
+            char *r = convert_time(((COMMUNICATION* )ltype[j])->DATEDEB);
+            cJSON_AddItemToObject(item, "dateComDeb", cJSON_CreateString(r));
+            free(r);
+            r = convert_time(((COMMUNICATION* )ltype[j])->DATEFIN);
+            cJSON_AddItemToObject(item, "dateComFin", cJSON_CreateString(r));
+            free(r);
+            cJSON_AddItemToObject(item, "lieuCom", cJSON_CreateString(((COMMUNICATION *)ltype[j])->LIEU));
+            cJSON_AddItemToObject(item, "typeCom", cJSON_CreateString(((COMMUNICATION *)ltype[j])->TYPE));
+          }
+          else if(!strcmp(f_prod[i]->TYPEPROD, "publication"))
+          {
+            cJSON_AddItemToObject(item, "titrePub", cJSON_CreateString(((PUBLICATION *)ltype[j])->TITREPUB));
+            cJSON_AddItemToObject(item, "titreJournal", cJSON_CreateString(((PUBLICATION *)ltype[j])->TITREJRNL));
+            cJSON_AddItemToObject(item, "numPage", cJSON_CreateString(((PUBLICATION *)ltype[j])->NUMPAGE));
+            cJSON_AddItemToObject(item, "volumePub", cJSON_CreateString(((PUBLICATION *)ltype[j])->VOLUME));
+            cJSON_AddItemToObject(item, "intervalPagesPub", cJSON_CreateString(((PUBLICATION *)ltype[j])->INTERVALPAGES));
+            char *r = convert_time(((PUBLICATION *)ltype[j])->DATE);
+            cJSON_AddItemToObject(item, "datePub", cJSON_CreateString(r));
+            free(r);
+            cJSON_AddItemToObject(item, "typePub", cJSON_CreateString(((PUBLICATION *)ltype[j])->TYPE));
+          }
+          else if(!strcmp(f_prod[i]->TYPEPROD, "ouvrage"))
+          {
+            cJSON_AddItemToObject(item, "intituleOuv", cJSON_CreateString(((OUVRAGE *)ltype[j])->INTITULE));
+            cJSON_AddItemToObject(item, "editionOuv", cJSON_CreateString(((OUVRAGE *)ltype[j])->EDITION));
+            cJSON_AddItemToObject(item, "lieuOuv", cJSON_CreateString(((OUVRAGE *)ltype[j])->LIEU));
+            cJSON_AddItemToObject(item, "volumeOuv", cJSON_CreateString(((OUVRAGE *)ltype[j])->VOLUME));
+            char *r = convert_time(((OUVRAGE *)ltype[j])->DATE);
+            cJSON_AddItemToObject(item, "dateOuv", cJSON_CreateString(r));
+            free(r);
+            cJSON_AddItemToObject(item, "npages", cJSON_CreateNumber(((OUVRAGE *)ltype[j])->NPAGES));
+          }
+          cJSON_AddItemToArray(publ_arr, item);
+          break;
         }
-        cJSON_AddItemToObject(item, "idMs", arr);
-        cJSON_AddItemToObject(item, "externe", extern_arr);
-        cJSON_AddItemToObject(item, "Date", cJSON_CreateString(convert_time(f_publie[u]->Date)));
-        cJSON_AddItemToObject(item, "supprimer", f_prod[i]->SUPPRIMER ? cJSON_CreateTrue() : cJSON_CreateFalse());
-        cJSON_AddItemToObject(item, "ident", cJSON_CreateString(f_prod[i]->IDENTIFIANT));
-        cJSON_AddItemToObject(item, "typeprod", cJSON_CreateString(f_prod[i]->TYPEPROD));
-        if(!strcmp(f_prod[i]->TYPEPROD, "chapitre"))
-        {
-          cJSON_AddItemToObject(item, "intituleChap", cJSON_CreateString(((CHAPITRE *)ltype[j])->INTITULE));
-          cJSON_AddItemToObject(item, "editionChap", cJSON_CreateString(((CHAPITRE *)ltype[j])->EDITION));
-          cJSON_AddItemToObject(item, "lieuChap", cJSON_CreateString(((CHAPITRE *)ltype[j])->LIEU));
-          cJSON_AddItemToObject(item, "volumeChap", cJSON_CreateString(((CHAPITRE *)ltype[j])->VOLUME));
-          cJSON_AddItemToObject(item, "dateChap", cJSON_CreateString(convert_time(((CHAPITRE *)ltype[j])->DATE)));
-          cJSON_AddItemToObject(item, "intervalPagesChap", cJSON_CreateString(((CHAPITRE *)ltype[j])->INTERVAL));
         }
-        else if(!strcmp(f_prod[i]->TYPEPROD, "communication"))
-        {
-          cJSON_AddItemToObject(item, "titreCom", cJSON_CreateString(((COMMUNICATION *)ltype[j])->TITRECOM));
-          cJSON_AddItemToObject(item, "titreManifestation", cJSON_CreateString(((COMMUNICATION *)ltype[j])->TITREMAN));
-          cJSON_AddItemToObject(item, "dateComDeb", cJSON_CreateString(convert_time(((COMMUNICATION* )ltype[j])->DATEDEB)));
-          cJSON_AddItemToObject(item, "dateComFin", cJSON_CreateString(convert_time(((COMMUNICATION *)ltype[j])->DATEFIN)));
-          cJSON_AddItemToObject(item, "lieuCom", cJSON_CreateString(((COMMUNICATION *)ltype[j])->LIEU));
-          cJSON_AddItemToObject(item, "typeCom", cJSON_CreateString(((COMMUNICATION *)ltype[j])->TYPE));
-        }
-        else if(!strcmp(f_prod[i]->TYPEPROD, "publication"))
-        {
-          cJSON_AddItemToObject(item, "titrePub", cJSON_CreateString(((PUBLICATION *)ltype[j])->TITREPUB));
-          cJSON_AddItemToObject(item, "titreJournal", cJSON_CreateString(((PUBLICATION *)ltype[j])->TITREJRNL));
-          cJSON_AddItemToObject(item, "numPage", cJSON_CreateString(((PUBLICATION *)ltype[j])->NUMPAGE));
-          cJSON_AddItemToObject(item, "volumePub", cJSON_CreateString(((PUBLICATION *)ltype[j])->VOLUME));
-          cJSON_AddItemToObject(item, "intervalPagesPub", cJSON_CreateString(((PUBLICATION *)ltype[j])->INTERVALPAGES));
-          cJSON_AddItemToObject(item, "datePub", cJSON_CreateString((convert_time(((PUBLICATION *)ltype[j])->DATE))));
-          cJSON_AddItemToObject(item, "typePub", cJSON_CreateString(((PUBLICATION *)ltype[j])->TYPE));
-        }
-        else if(!strcmp(f_prod[i]->TYPEPROD, "ouvrage"))
-        {
-          cJSON_AddItemToObject(item, "intituleOuv", cJSON_CreateString(((OUVRAGE *)ltype[j])->INTITULE));
-          cJSON_AddItemToObject(item, "editionOuv", cJSON_CreateString(((OUVRAGE *)ltype[j])->EDITION));
-          cJSON_AddItemToObject(item, "lieuOuv", cJSON_CreateString(((OUVRAGE *)ltype[j])->LIEU));
-          cJSON_AddItemToObject(item, "volumeOuv", cJSON_CreateString(((OUVRAGE *)ltype[j])->VOLUME));
-          cJSON_AddItemToObject(item, "dateOuv", cJSON_CreateString(convert_time(((OUVRAGE *)ltype[j])->DATE)));
-          cJSON_AddItemToObject(item, "npages", cJSON_CreateNumber(((OUVRAGE *)ltype[j])->NPAGES));
-        }
-        cJSON_AddItemToArray(publ_arr, item);
-      }
-      }
     }
   }
 
@@ -901,7 +913,6 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
 
   cJSON_Delete(arg);
 
-  free_publies(f_publie, nf_publie);
   if(nf_publie_users)
   {
     for(int i = 0; i < *nf_publie_users ; i++)
@@ -966,6 +977,16 @@ cJSON *FETCH_generate_canvas(int *status, REQUEST *Rqst)
 
   return root;
 }
+typedef struct time_cjson{
+  cJSON*  json;
+  int     index;
+  time_t  time;
+} tm_cj;
+
+int comp_tm_cj(const void *a, const void *b)
+{
+  return ((tm_cj*)b)->time - ((tm_cj*)a)->time;
+}
 
 cJSON *FETCH_list_pdf(int *status, REQUEST *Rqst)
 {
@@ -975,8 +996,9 @@ cJSON *FETCH_list_pdf(int *status, REQUEST *Rqst)
 
   tinydir_dir dir;
   tinydir_open(&dir, TMP_PATH);
-
+  
   cJSON *arr = cJSON_CreateArray();
+  int files;
   while (dir.has_next)
   {
   	tinydir_file file;
@@ -985,19 +1007,39 @@ cJSON *FETCH_list_pdf(int *status, REQUEST *Rqst)
     {
       struct stat st;
       FILE *f = fopen(file.path, "r+");
-      printf("%s\n", file.path);
       stat(file.path, &st);
       cJSON *obj = cJSON_CreateObject();
 
       cJSON_AddItemToObject(obj, "Name", cJSON_CreateString(file.name));
       cJSON_AddItemToObject(obj, "Size", cJSON_CreateNumber(st.st_size));
+      cJSON_AddItemToObject(obj, "Date", cJSON_CreateString(convert_time(st.st_ctim.tv_sec)));
+      cJSON_AddItemToObject(obj, "Date_s", cJSON_CreateNumber(st.st_ctim.tv_sec));
       
       cJSON_AddItemToArray(arr, obj);
+      fclose(f);
     }
-
     tinydir_next(&dir);
   }
-  cJSON_AddItemToObject(root, "Files", arr);
+  int u = 0, x = cJSON_GetArraySize(arr);
+  tm_cj tab[x];
+  cJSON *dup, *arr2 = cJSON_CreateArray();
+  cJSON_ArrayForEach(dup, arr)
+  {
+    tab[u].index = u;
+    tab[u].json = cJSON_Duplicate(dup, cJSON_False);
+    tab[u].time = cJSON_GetNumberValue(cJSON_GetObjectItem(dup, "Date_s"));
+    u++;
+  }
+  
+  cJSON_Delete(arr);
+  qsort((void *)tab, x, sizeof(tm_cj), comp_tm_cj);
+
+  for(int i = 0; i < x; i++)
+  {
+    cJSON_AddItemToArray(arr2, tab[i].json);
+  }
+
+  cJSON_AddItemToObject(root, "Files", arr2);
 
   tinydir_close(&dir);
 

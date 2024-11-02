@@ -4,7 +4,7 @@ LOW_ACRONYM:= lwas
 CC := c11
 COMPILER := clang --std=$(CC)
 
-C_FLAGS := -gdwarf-4 -l:libsnf.so.0.0.2-alpha -lm -luuid -lpthread -lpq
+C_FLAGS := -gdwarf-4 -l:libsnf.so.0.0.2-alpha -lm -luuid -lpthread -lpq -O3
 C_INCLUDE_DIR :=  -I$(shell pg_config --includedir)
 CURRENT_PATH = $(shell pwd)/
 
@@ -39,7 +39,7 @@ buildsan: check_buildpath
 	$(COMPILER) main.c $(C_FILES) $(C_DB_FILES) $(C_LIB_FILES) $(C_GEN_FILES) $(C_METHODS_FILES) -fsanitize=address -static-libsan -o $(OUT_PATH)$(ACRONYM) $(C_FLAGS) $(C_INCLUDE_DIR)
 
 run: build
-	$(OUT_PATH)$(ACRONYM) --debug
+	$(OUT_PATH)$(ACRONYM)
 
 san: buildsan
 	ASAN_OPTIONS="log_path=bin/asan.log" $(OUT_PATH)$(ACRONYM) --debug

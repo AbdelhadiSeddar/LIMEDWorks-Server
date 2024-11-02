@@ -3033,6 +3033,7 @@ int db_pg_get_chapitre(
   
   __DB_PG_FREE_RESULT
   __DB_PG_CONN_END
+  if(*nReturns)
   {
     int n;
     int64_t* IDProds= calloc(sizeof(int64_t), *nReturns);

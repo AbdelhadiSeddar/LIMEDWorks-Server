@@ -49,6 +49,7 @@ extern void handler_initialize();
 
 extern void *handle_clients(void *arg);
 extern void handle_request(int socket, REQUEST *Rqst);
+extern char *getStatusText(int);
 
 extern cJSON *handler_generateInvalidationJSON(const char *Invalidity_Reason);
 extern cJSON *handler_generateValidationJSON();
@@ -73,10 +74,8 @@ extern void handler_get_tmpfile(int socket, int status, REQUEST *Rqst);
 
 extern void handler_sendResponse(int socket, int status, cJSON *response);
 extern void handler_sendInvalid(int socket, int status, char *Invalidity_Reason);
-extern void handler_sendFile(int socket, int status, int len, const unsigned char *cont, char *title);
 
-extern REQUEST *handler_parseHTTP(const char *Request);
-extern char *handler_generateFileResponse(int status, const char *MIME, long size, const unsigned char *Content, const char *FileName);
+extern REQUEST *handler_parseHTTPHeader(const char *Request);
 extern char *handler_generateResponse(int status, const char *MIME, const char *Response);
 
 extern METHOD *handler_getMethod(const char *Method);

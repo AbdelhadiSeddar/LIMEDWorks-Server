@@ -244,7 +244,10 @@ void free_publies(PUBLIE **t, int n)
     return;
   for(int i = 0; i < n ; i++)
   {
-    if(t[i])  free_publie(t[i]);
+    if(t[i]){
+      free_publie(t[i]);
+      t[i] = NULL;
+    }
   }
   free(t);
 }

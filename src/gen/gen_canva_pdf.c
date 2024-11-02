@@ -12,6 +12,7 @@ char ** gen_pdf_out(const char *FILENAME, time_t *Time)
 
   char *t = convert_time_extra(time(Time));
 
+
   char *full_name = calloc(1024, sizeof(char));
 
   snprintf(
@@ -22,32 +23,31 @@ char ** gen_pdf_out(const char *FILENAME, time_t *Time)
       FILENAME,
       t
     );
-  char *full_name_pdf = calloc(1024, sizeof(char *));
-  char full_name_html[1024];
+  free(t);
+  char full_name_pdf[1024];
 
   snprintf(full_name_pdf, 1024, "%s.pdf", full_name);
-  snprintf(full_name_html, 1024, "%s.html", full_name);
 
   char tool_cmd[] = "XDG_RUNTIME_DIR='/tmp/' wkhtmltopdf --enable-local-file-access --log-level none ";
 
   char command[4096];
 
-  snprintf(command, 4096, "%s file://%s %s", tool_cmd, full_name_html, full_name_pdf);
-
+  snprintf(command, 4096, "%s file://%s.html %s", tool_cmd, full_name, full_name_pdf);
+  free(full_name);
   system(command);
 
   FILE *f = fopen(full_name_pdf, "r");
-  free(t);
-  free(full_name);
   if(f == NULL)
   {
     re[0] = "Generation Failed";
     re[1] = "";
-    return re;
   }
+  else
   {
     re[0] = "Generation Succeded";
     re[1] = full_name_pdf;
-    return re;
+    fclose(f);
   }
+
+  return re;
 }

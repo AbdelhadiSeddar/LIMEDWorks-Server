@@ -6,9 +6,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#define __GNU_SOURCE
 #define __USE_GNU
 #include <string.h>
 #include <strings.h>
+#include "lib/tinydir.h"
 
 int _PORT = 3414;
 int _MAX_QUEUE = 1000;
@@ -16,7 +18,8 @@ int __MAX_THREADS = 4;
 
 char *__FRONT_URL = "abdelhadiseddar.my.to"; 
 
-int __BUFFER_SIZE = 4096 * 1024;
+int __MAX_HEADER_SIZE = 4096;
+int __MAX_FILE_SIZE = 8192 * 1024;
 char *__HANDLED_METHODS = "";
 
 int   __MAX_LOGINS = 200;
@@ -207,6 +210,12 @@ void vars_load()
   strcpy(__PDF_TITLE, c->valuestring);
 
   cJSON_Delete(root);
+
+  char * chr = calloc(strlen("if [ ! -d \"\" ]; then mkdir ; fi;") + strlen(TMP_PATH)*2 +1 , sizeof(char));
+  sprintf(chr, "if [ ! -d \"%s\" ]; then mkdir %s; fi;", TMP_PATH, TMP_PATH);
+  system(chr);
+  free(chr);
+
   return;
 }
 
@@ -256,7 +265,7 @@ int64_t parse_time(const char* Date)
   free(T);
   return re;
 }
-char *convert_time(int64_t i) {
+char *convert_time(time_t i) {
   char * re = calloc(sizeof(re), 26);
   struct tm *tm;
   tm = localtime(&i);

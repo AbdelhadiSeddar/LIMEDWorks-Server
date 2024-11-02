@@ -20,10 +20,30 @@ METHOD *HEADER_METHOD = NULL;
 void *handle_clients(void *arg)
 {
     int sock = *(int *)arg;
-    char *Buffer = calloc(__BUFFER_SIZE, sizeof(char));
-    recv(sock, Buffer, __BUFFER_SIZE, 0);
-    REQUEST *Rqst = handler_parseHTTP(Buffer);
-    free(Buffer);
+    char Buffer[__MAX_HEADER_SIZE], temp_buff[2];
+
+    int i, next_stop = 0;
+    for(i = 0; i < __MAX_HEADER_SIZE && next_stop != 2; i++)
+    {
+      recv(sock, temp_buff, 1, 0);
+      Buffer[i] = temp_buff[0];
+      if(next_stop == 1) {
+        next_stop++;
+        continue;
+      }
+      if(i != 0 && Buffer[i - 1] == '\n' && Buffer[i] == '\r')
+        next_stop = 1;
+    }
+    Buffer[i] = '\0'; 
+    REQUEST *Rqst = handler_parseHTTPHeader(Buffer);
+    cJSON *str = cJSON_GetObjectItem(Rqst->HEADERS, "Content-Length");
+    if(str != NULL && (i = atoi(cJSON_GetStringValue(str))) != 0)
+    {
+      char *body = calloc(i +1 , sizeof(char));
+      recv(sock, body, i, 0);
+      Rqst->BODY = cJSON_Parse(body);
+      free(body);
+    }
     handle_request(sock, Rqst);
     free_request(Rqst);
 
@@ -147,7 +167,6 @@ void handler_get_tmpfile(int socket, int status, REQUEST *Rqst)
   char *str = calloc(strlen(TMP_PATH) + strlen(url) + 5, sizeof(char));
   strcpy(str, TMP_PATH);
   strncat(str, url, strchrnul(url, '/') - url);
-  printf("%s\n", str);
 
   FILE *f = fopen(str, "r");
   if(f == NULL)
@@ -158,11 +177,41 @@ void handler_get_tmpfile(int socket, int status, REQUEST *Rqst)
   fseek(f, 0, SEEK_END);
   long len = ftell(f);
   rewind(f);
+  
 
-  char* cnf = calloc(len+1, sizeof(char));
-  fread((unsigned char *)cnf, len, 1, f);
+  
+  char *re = calloc(__MAX_HEADER_SIZE + 5, sizeof(char));
+  snprintf(re, __MAX_HEADER_SIZE,
+             "HTTP/1.1 %d %s\r\n"
+             "Access-Control-Allow-Origin: https://%s \r\n"
+             "Content-Type: application/pdf\r\n"
+             "Content-Disposition: attachment; filename=\"%s\"\r\n"
+             "Accept-Ranges: none\r\n"
+             "Content-length: %lu\r\n\r\n"
+             ,
+             200, getStatusText(200),
+             __FRONT_URL,
+             url, len);
+  free(str);
+  if(send(socket, re, strlen(re), 0)< 0)
+  {
+    fclose(f);
+    return;
+  }
+  free(re);
+  
+  char cnf[2];
+  for(long i = 0 ; i < len; i++)
+  {
+    fread((unsigned char *)cnf, sizeof(char), 1, f);
 
-  handler_sendFile(socket, 200, len, (unsigned char *)cnf, __PDF_TITLE);
+    if(send(socket, cnf, 1, 0)< 0)
+    {
+    fclose(f);
+      return;
+    }
+  }
+    fclose(f);
   return;
 }
 
@@ -171,6 +220,7 @@ void handler_sendResponse(int socket, int status, cJSON *Response)
   if (socket < 0 && Response == NULL)
     return;
   char * json = cJSON_Print(Response);
+  
   char * req = handler_generateResponse(
       status,
       "application/json",
@@ -355,24 +405,7 @@ void handler_sendInvalid(int socket, int status, char *Invalidity_Reason)
     cJSON_free(root);
 }
 
-void handler_sendFile(int socket, int status, int len, const unsigned char *cont, char *title)
-{
-  if (socket < 0)
-    return;
-
-  send(
-    socket,
-    handler_generateFileResponse(
-      status,
-      "pdf",
-      len,
-      cont,
-      title),
-    __BUFFER_SIZE,
-    0);
-}
-
-REQUEST *handler_parseHTTP(const char *Request)
+REQUEST *handler_parseHTTPHeader(const char *Request)
 {
   if (Request == NULL)
     return NULL;
@@ -439,10 +472,6 @@ REQUEST *handler_parseHTTP(const char *Request)
 
     ptra++;
   }
-  // To pass the \r and the \n and then  go to the start of the Body
-  ptra += 1;
-  re->BODY = cJSON_Parse(ptra);
-
 end_parseHTTPRequest:;
     return re;
 }
@@ -582,35 +611,18 @@ char *getStatusText(int Status)
 
 char *handler_generateResponse(int status, const char *MIME, const char *Response)
 {
-    char *re = calloc(__BUFFER_SIZE, sizeof(char));
+    char *re = calloc(__MAX_HEADER_SIZE + strlen(Response) +1 , sizeof(char));
 
-    snprintf(re, __BUFFER_SIZE,
+    snprintf(re, __MAX_HEADER_SIZE + strlen(Response) +1 ,
              "HTTP/1.1 %d %s\r\n"
              "Access-Control-Allow-Origin: https://%s \r\n"
+             "Accept-Ranges: none\r\n"
              "Content-Type: %s\r\n"
              "Content-length: %lu\r\n\r\n"
              "%s",
              status, getStatusText(status),
              __FRONT_URL,
              MIME, strlen(Response), Response);
-    return re;
-}
-char *handler_generateFileResponse(int status, const char *MIME, long size, const unsigned char *Content, const char *FileName)
-{
-    char *re = calloc(__BUFFER_SIZE, sizeof(char));
-
-    snprintf(re, __BUFFER_SIZE,
-             "HTTP/1.1 %d %s\r\n"
-             "Access-Control-Allow-Origin: https://%s \r\n"
-             "Content-Type: application/%s\r\n"
-             "Content-Disposition: attachment; filename=\"%s.%s\"\r\n"
-             "Content-length: %lu\r\n\r\n"
-             ,
-             status, getStatusText(status),
-             __FRONT_URL,
-             MIME, 
-             FileName, MIME, size);
-    memcpy(STR_END(re), Content, size);
     return re;
 }
 

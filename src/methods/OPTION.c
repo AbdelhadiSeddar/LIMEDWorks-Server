@@ -12,8 +12,8 @@ void OPTIONS_handle_preflight(int sock)
   if (sock < 0)
     return;
 
-  char *RESPONSE = calloc(__BUFFER_SIZE, sizeof(char));
-  snprintf(RESPONSE, __BUFFER_SIZE,
+  char *RESPONSE = calloc(__MAX_HEADER_SIZE, sizeof(char));
+  snprintf(RESPONSE, __MAX_HEADER_SIZE,
           "HTTP/1.1 200 OK\r\n"
           /// TODO: Add a date for OPTIONS preflight handling.
           "Server: LIMEDWorks-APIServer/0.0.1\r\n"
@@ -26,7 +26,7 @@ void OPTIONS_handle_preflight(int sock)
   send(
     sock,
     RESPONSE,
-    __BUFFER_SIZE,
+    __MAX_HEADER_SIZE,
     0);
   free(RESPONSE);
 }
