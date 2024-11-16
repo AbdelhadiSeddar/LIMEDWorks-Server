@@ -16,7 +16,7 @@ int _PORT = 3414;
 int _MAX_QUEUE = 1000;
 int __MAX_THREADS = 4;
 
-char *__FRONT_URL = "abdelhadiseddar.my.to"; 
+char *__FRONT_URL = "api.abdelhadiseddar.com"; 
 
 int __MAX_HEADER_SIZE = 4096;
 int __MAX_FILE_SIZE = 8192 * 1024;
@@ -25,12 +25,12 @@ char *__HANDLED_METHODS = "";
 int   __MAX_LOGINS = 200;
 
 char *__DB_URL      = "postgres-db";
-int   __DB_PORT     = 5433;
+int   __DB_PORT     = 5432;
 char *__DB_DATABASE = "LIMEDWorks";
 char *__DB_USERNAME = "CLIENT";
 char *__DB_PASSWORD = "PASSWORD";
 
-char *__PDF_TITLE = "Productions_Scientifiques";
+char *__PDF_TITLE = "Productions-Scientifiques";
 
 int __DEBUG_MODE = 0;
 
@@ -78,7 +78,7 @@ void vars_load()
 {
   if(__DEBUG_MODE)
   {
-    printf("Running on debug mode. AUTHENTIFICATION SYSTEM IS DOWN\n");
+    fprintf(stderr, "Running on debug mode. AUTHENTIFICATION SYSTEM IS DOWN\n");
   }
   FILE *f = fopen(CONFIG , "r+");
   if(f == NULL)
@@ -208,6 +208,11 @@ void vars_load()
   }
   __PDF_TITLE = calloc(strlen(c->valuestring) + 1, sizeof(char));
   strcpy(__PDF_TITLE, c->valuestring);
+  if(strchr(__PDF_TITLE, '_') != NULL)
+  {
+    fprintf(stderr, "Variable \"PDF Title\" Contains an `_` character which is not allowed!\n");
+    exit(EXIT_FAILURE);
+  }
 
   cJSON_Delete(root);
 
@@ -270,7 +275,6 @@ char *convert_time(time_t i) {
   struct tm *tm;
   tm = localtime(&i);
 
-  tm->tm_mon++;
   strftime(re, 26, "%d-%m-%Y", tm);
   return re;
 }
@@ -281,7 +285,7 @@ char *convert_time_extra(int64_t i) {
 
   tm->tm_mon++;
   tm->tm_mday++;
-  strftime(re, 26, "%d-%m-%Y_%H:%M:%S", tm);
+  strftime(re, 26, "%d-%m-%Y@%H:%M:%S", tm);
   return re;
 }
 char* ltoa(int64_t i)

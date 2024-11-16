@@ -1,6 +1,6 @@
 #!/bin/sh
 
-_NAME="LIMEDWorks API Server"
+_NAME="LIMEDWorks API Server By Abdelhadi Seddar"
 _ACRONYM=LWAS
 
 if [ -d "/run/systemd/system" ]

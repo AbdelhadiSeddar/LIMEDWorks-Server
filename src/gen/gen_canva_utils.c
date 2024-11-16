@@ -54,6 +54,7 @@ CACHE *gen_utils_pers_cache_inis(
     NULL
   );
   for(int i = 0; i < n ; i++) {
+
     CACHE *H = (*Root);
     while(H != NULL)
     {
@@ -66,7 +67,7 @@ CACHE *gen_utils_pers_cache_inis(
         break;
       } else if ( re > 0 ){
         if(H ->right == NULL) {
-          H->right = gen_utils_cache_new(&(l[i]->ID), sizeof(int), l[i]);
+          H->right = gen_utils_cache_new(&(l[i]->ID), H->KeySize, l[i]);
           H = H->right;
         }
         H = H->right;

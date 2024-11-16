@@ -29,6 +29,7 @@
       * [Fetching Membre(s)](#fetching-membres)
       * [Fetching Production(s)](#fetching-productions)
 	  * [Fetching list of generated PDFs](#fetching-list-of-generated-pdfs)
+	  * [Fetching list of years with publications](#fetching-list-of-years-with-publications)
 	  * [Generate the PDF](#generate-the-pdf)
     * [OPTIONS](#options)
       * [About](#about)
@@ -50,7 +51,7 @@ This is a API server for the LIMEDWorks Website for LIMED Work.
     *  Clang >= 14.0.6 ( Compiled with Debian 12 on x86_64 & amd64 )
 	*  [wkhtmltopdf == 0.12.6 ](https://wkhtmltopdf.org/downloads.html)
 *  Libraries
-    *  [~~libsnf >= 0.0.1-alpha~~ (Contact @AbdelhadiSeddar)](https://github.com/AbdelhadiSeddar/SNF)
+    *  [libsnf >= 0.0.2-alpha](https://github.com/AbdelhadiSeddar/SNF)
     *  [libpq-dev == 16.2-2+b1 ](https://www.postgresql.org/download)
 ### Installation Steps
 *  `Note`: Must be executed as a preveliged user ( use sudo )
@@ -134,32 +135,34 @@ or
 ### Configuring the server
 The configuration is written in json format.
 *  Variables
-    *  `Frontend URL`: Set's the front end's URL, this is due to CORS, and for security reason, making sure the api isnt used outside where it is supposed to. `default: abdelahdiseddar.my.to`
+    *  `Frontend URL`: Set's the front end's URL, this is due to CORS, and for security reason, making sure the api isnt used outside where it is supposed to. `default: api.abdelhadiseddar.com`
     *  `API-Server Port`: Set's the API server's port number to connect to. `default: 3414`
     *  `API-Server Max Queue`: Sets the maximum amount of connections that would wait to be accepted ( if it overflows, those extra connections will get ECONNREFUSED (according to [listen(2)](https://man7.org/linux/man-pages/man2/listen.2.html) this variable will passed as backlog when calling listen(2) ) `default: 1000`
     *  `API-Server Max Allowed Threads`:(Must be >= 3) Sets the maximum amount of threads to be created ( Each thread will handle an http request ) `default: 4`
     *  `Max Logins`:(Must be >= 200 ) Sets the Maximum Allowed Logins at once `default: 200`
     *  `Database URL`: `PostgresSQL` DBMS's URL `default: postgres-db`
-    *  `Database Port`:  `PostgresSQL` DBMS's URL Port `default: 5433`
+    *  `Database Port`:  `PostgresSQL` DBMS's URL Port `default: 5432`
     *  `Database Name`: Database's name in the  `PostgresSQL` DBMS. `default: LIMEDWorks`
     *  `Database Username`: `PostgresSQL` DBMS's username that has been granted permission in the `public` Schema to create, alter and insert. `default: CLIENT`
     *  `Database Password`: `PostgresSQL` DBMS's password ( for given username ) `default: PASSWORD`
-	*  `PDF Title`: The title for the generated pdf's (without extension), it must'nt contain any whitespaces `default: Productions_Scientifiques` 
+	*  `PDF Title`: The title for the generated pdf's (without extension), it must'nt contain any whitespaces `default: Productions-Scientifiques`
+	> [!NOTE]
+	> PDF Title must not have an `_` character or it will fail launching
   
 *  Default Config `/etc/LWAS.conf`
 ```json
 {
-        "Frontend URL":      "abdelhadiseddar.my.to",
+        "Frontend URL":      "api.abdelhadiseddar.com",
         "API-Server Port":      3414,
         "API-Server Max Queue": 1000,
         "API-Server Max Allowed Threads":       4,
         "Max Logins":   200,
         "Database URL": "postgres-db",
-        "Database Port":        5433,
+        "Database Port":        5432,
         "Database Name":        "LIMEDWorks",
         "Database Username":    "CLIENT",
         "Database Password":    "PASSWORD",
-		"PDF Title":	"Productions_Scientifiques"
+		"PDF Title":	"Productions-Scientifiques"
 }
 ```
 # Using The API
@@ -486,13 +489,32 @@ The configuration is written in json format.
   	"status":	"OK",
   	"Files": [
   	  { 
+  		"Gen Time": String, /// (DD-MM-YYYY@hh-mm-ss)
   		"Name":	String,
   		"Size":	Number (in Bytes),
-  		"Date_s": Number
+		"Year": String 
   	  }, 
   	  .
   	  .
   	],
+  }
+  ```
+### Fetching list of years with publications*
+* `URL Path`:  /list_years
+* `Method`: FETCH
+* `Body Format`:
+```json
+{
+	"auth"# : String,
+}
+```
+* `Valid Request Response`: 
+  * `Status`: 200 OK
+  * `Body Format`:
+  ```json
+  {
+  	"status":	"OK",
+  	"Years": [Number, ..]
   }
   ```
 ### Generate the PDF*

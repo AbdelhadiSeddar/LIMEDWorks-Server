@@ -36,9 +36,10 @@ char *gen_html_out(int Year, const char *FILENAME, time_t *Time)
   snprintf(
       full_name,
       1024,
-      "%s%s_%s.html",
+      "%s%s_%d_%s.html",
       TMP_PATH,
       FILENAME,
+      Year,
       t
     );
   free(t);
@@ -112,101 +113,71 @@ void gen_html_tables(char * HTML, int Year)
   snprintf(
     dateStart, 
     64, 
-    "00-00-%d", 
+    "01-01-%d", 
     Year
   );
   Start = parse_time(dateStart);
   snprintf(
     dateEnd, 
     64, 
-    "00-00-%d", 
+    "01-01-%d", 
     Year+1
   );
   End = parse_time(dateEnd);
-  End = End - 1; 
-  int nlpublie = 0;
-  PUBLIE ** lpublie = NULL;
-
-  db_pg_get_publie(
-    &nlpublie, 
-    &lpublie, 
-    NULL, 
-    -1, 
-    NULL, 
-    -1,
-    Start,
-    End
-  );
+  End = End - 1;
 
   int nlpublie_users = 0;
-  int *lpublie_users = calloc(nlpublie, sizeof(int *));
-  for(int i = 0 ; i < nlpublie ; i++ ) {
-    int found = 0;
-    for(int u = 0 ; u < nlpublie_users ; u++) {
-      if(lpublie[i]->IDPersonne == lpublie_users[u]) {
-        found = 1;
-        break;
-      }
-    }
-    if(found)
-      continue;
-    lpublie_users[nlpublie_users] = lpublie[i]->IDPersonne;
-    nlpublie_users++;
-  }
+  int *lpublie_users;
+
+  db_pg_get_publishers(
+    &nlpublie_users,
+    &lpublie_users,
+    NULL,
+    0,
+    -1,
+    -1
+  );
+  
   CACHE *root = gen_utils_pers_cache_inis(
     NULL, 
     lpublie_users, 
     nlpublie_users
   );
-  int nlpublie_prods = 0;
-  int64_t *lpublie_prods = calloc(nlpublie, sizeof(int64_t *));
-  for(int i = 0 ; i < nlpublie ; i++ ) {
-    int found = 0;
-    for(int u = 0 ; u < nlpublie_prods ; u++) {
-      if(lpublie[i]->IDProduction == lpublie_prods[u]) {
-        found = 1;
-        break;
-      }
-    }
-    if(found)
-      continue;
-    lpublie_prods[nlpublie_prods] = lpublie[i]->IDProduction;
-    nlpublie_prods++;
-  }
 
   int n = 0;
   PRODUCTION **l;
   db_pg_get_publication(
     &n, 
     (PUBLICATION ***)&l, 
-    lpublie_prods, 
-    nlpublie_prods, 
+    NULL, 
+    0, 
     NULL, 
     NULL, 
     NULL, 
     NULL, 
     NULL, 
-    -1, 
+    Start,
+    End,
     "international"
   );
   snprintf(STR_END(HTML), __MAX_FILE_SIZE, 
             "      <!--Publications-->\r\n"
-            "        <h4 class=\"bold titreProduction\">1-Publicatons: (%d Publications d'où %d sont Internationales et %d sont Nationales)</h4>\r\n"
-            "        <h4 class=\"boldish text-center\">I- Publications Internationales</h4>\r\n"
+            "        <h4 class=\"bold titreProduction\">1-Publications Scientifiques: </h4>\r\n"
+            "        <h4 class=\"boldish text-center\">I- Publications Internationales (%d Publications)</h4>\r\n"
             "        <table>\r\n"
             "        <tr>\r\n"
             "          <th class=\"titre text-center\">N</th>\r\n"
             "          <th class=\"titre text-center\">Auteurs</th>\r\n"
             "          <th class=\"titre text-center\">Titre</th>\r\n"
             "          <th class=\"titre text-center\">Journal</th>\r\n"
-            "        </tr>\r\n", (n + n) , n, n);
+            "        </tr>\r\n", n);
   
   for(int i = 0; i < n ; i++) {
       gen_html_element_publication(
         HTML, 
         i, 
-        lpublie, 
-        nlpublie,
+        NULL, 
+        0,
         root, 
         (PUBLICATION *)(l[i])
       );
@@ -218,20 +189,21 @@ void gen_html_tables(char * HTML, int Year)
   db_pg_get_publication(
     &n, 
     (PUBLICATION ***)&l, 
-    lpublie_prods, 
-    nlpublie_prods, 
+    NULL, 
+    0,
     NULL, 
     NULL, 
     NULL, 
     NULL, 
     NULL, 
-    -1, 
+    Start,
+    End,
     "national"
   );
-  strncat(
-    HTML, 
+  
+  snprintf(STR_END(HTML), __MAX_FILE_SIZE, 
     "        </table>\r\n"
-    "        <h4 class=\"boldish text-center\">II- Publications Nationales</h4>\r\n"
+    "        <h4 class=\"boldish text-center\">II- Publications Nationales (%d Publications)</h4>\r\n"
     "        <table>\r\n"
     "        <tr>\r\n"
     "          <th class=\"titre text-center\">N</th>\r\n"
@@ -239,14 +211,14 @@ void gen_html_tables(char * HTML, int Year)
     "          <th class=\"titre text-center\">Titre</th>\r\n"
     "          <th class=\"titre text-center\">Journal</th>\r\n"
     "        </tr>\r\n", 
-    __MAX_FILE_SIZE);
+    n);
 
   for(int i = 0; i < n ; i++) {
     gen_html_element_publication(
       HTML, 
       i, 
-      lpublie, 
-      nlpublie, 
+      NULL, 
+      0,
       root, 
       (PUBLICATION *)(l[i])
     );
@@ -266,31 +238,33 @@ void gen_html_tables(char * HTML, int Year)
   db_pg_get_communication(
       &n,
       (COMMUNICATION ***)&l,
-      lpublie_prods,
-      nlpublie_prods,
+      NULL, 
+      0,
       NULL,
       NULL,
-      -1,
-      -1,
+      Start,
+      End,
+      Start,
+      End,
       NULL,
       "international");
     snprintf(STR_END(HTML), __MAX_FILE_SIZE, 
             "      <!--Communication-->\r\n"
-            "        <h4 class=\"bold titreProduction\">2- Communications: (%d Publications d'où %d sont Internationales et %d sont Nationales)</h4>\r\n"
-            "        <h4 class=\"boldish text-center\">I- Communications Internationales</h4>\r\n"
+            "        <h4 class=\"bold titreProduction\">2- Communications: </h4>\r\n"
+            "        <h4 class=\"boldish text-center\">I- Communications Internationales (%d Communications)</h4>\r\n"
             "        <table>\r\n"
             "          <tr>\r\n"
             "            <th class=\"titre text-center\">N</th>\r\n"
             "            <th class=\"titre text-center\">Auteurs</th>\r\n"
             "            <th class=\"titre text-center\">Intitulée de la communication</th>\r\n"
             "            <th class=\"titre text-center\">Manifestation</th>\r\n"
-            "          </tr>\r\n", (n + n) , n, n);
+            "          </tr>\r\n", n);
   for(int i = 0; i < n ; i++) {
       gen_html_element_communication(
         HTML, 
         i, 
-        lpublie, 
-        nlpublie,
+        NULL, 
+        0,
         root, 
         (COMMUNICATION *)(l[i])
       );
@@ -302,19 +276,20 @@ void gen_html_tables(char * HTML, int Year)
   db_pg_get_communication(
     &n,
     (COMMUNICATION ***)&l,
-    lpublie_prods, 
-    nlpublie_prods,
+    NULL, 
+    0,
     NULL,
     NULL,
-    -1,
-    -1,
+    Start,
+    End,
+    Start +1,
+    End +1,
     NULL,
     "national"
   );
-  strncat(
-    HTML, 
+    snprintf(STR_END(HTML), __MAX_FILE_SIZE, 
     "        </table>\r\n"
-    "        <h4 class=\"boldish text-center\">II- Communications Nationales</h4>\r\n"
+    "        <h4 class=\"boldish text-center\">II- Communications Nationales(%d Communications)</h4>\r\n"
     "        <table>\r\n"
     "          <tr>\r\n"
     "            <th class=\"titre text-center\">N</th>\r\n"
@@ -322,14 +297,14 @@ void gen_html_tables(char * HTML, int Year)
     "            <th class=\"titre text-center\">Intitulée de la communication</th>\r\n"
     "            <th class=\"titre text-center\">Manifestation</th>\r\n"
     "        </tr>\r\n", 
-    __MAX_FILE_SIZE);
+    n);
 
   for(int i = 0; i < n ; i++) {
     gen_html_element_communication(
       HTML, 
       i, 
-      lpublie, 
-      nlpublie, 
+      NULL, 
+      0, 
       root, 
       (COMMUNICATION *)(l[i])
     );
@@ -349,13 +324,14 @@ void gen_html_tables(char * HTML, int Year)
   db_pg_get_ouvrage(
     &n,
     (OUVRAGE ***)&l,
-    lpublie_prods, 
-    nlpublie_prods,
+      NULL, 
+      -1, 
     NULL, 
     NULL, 
     NULL,
     NULL,
-    -1,
+    Start,
+    End,
     -1
   );
     snprintf(STR_END(HTML), __MAX_FILE_SIZE, 
@@ -372,8 +348,8 @@ void gen_html_tables(char * HTML, int Year)
       gen_html_element_ouvrage(
         HTML, 
         i, 
-        lpublie, 
-        nlpublie,
+        NULL, 
+        0, 
         root, 
         (OUVRAGE *)(l[i])
       );
@@ -393,14 +369,14 @@ void gen_html_tables(char * HTML, int Year)
   db_pg_get_chapitre(
     &n,
     (CHAPITRE ***)&l,
-    lpublie_prods, 
-    nlpublie_prods,
+      NULL, 
+      0, 
     NULL, 
     NULL, 
     NULL,
     NULL,
-    -1,
-    -1,
+    Start,
+    End,
     NULL
   );
     snprintf(STR_END(HTML), __MAX_FILE_SIZE, 
@@ -417,8 +393,8 @@ void gen_html_tables(char * HTML, int Year)
       gen_html_element_chapitre(
         HTML, 
         i, 
-        lpublie, 
-        nlpublie,
+      NULL, 
+      0, 
         root, 
         (CHAPITRE *)(l[i])
       );
@@ -431,8 +407,6 @@ void gen_html_tables(char * HTML, int Year)
   free_chapitres((CHAPITRE **)l, n);
   HTML = STR_END(HTML);
 
-  free_publies(lpublie, nlpublie);
-  free(lpublie_prods); 
 }
 void gen_html_element_publication(
   char *HTML,
@@ -477,6 +451,7 @@ void gen_html_element_publication(
       mult = 1;
     }
   }
+  char *date = convert_time(element->DATE);
   snprintf(
     STR_END(HTML), 
     __MAX_FILE_SIZE, 
@@ -484,6 +459,7 @@ void gen_html_element_publication(
     "          <th class=\"table_element\">%s</th>\r\n"
     "          <th class=\"table_element\">\r\n"
     "            Journal: %s\r\n"
+    "            </br>Date Publication: %s\r\n"
     "            </br>Volume: %s\r\n"
     "            </br>Page: %s\r\n"
     "            </br>Interval Pages: %s\r\n"
@@ -492,12 +468,14 @@ void gen_html_element_publication(
     "        </tr>\r\n",
     element->TITREPUB,
     element->TITREJRNL,
+    date,
     element->VOLUME, 
     element->NUMPAGE, 
     element->INTERVALPAGES,
     element->IDENTIFIANT,
     element->IDENTIFIANT
   );
+  free(date);
 }
 void gen_html_element_communication(
   char *HTML, 
@@ -674,6 +652,7 @@ void gen_html_element_ouvrage(
       mult = 1;
     }
   }
+  char *date = convert_time(element->DATE);
   snprintf(
       STR_END(HTML),
       __MAX_FILE_SIZE,
@@ -691,12 +670,13 @@ void gen_html_element_ouvrage(
       element->EDITION,
       element->VOLUME,
       element->NPAGES,
-      convert_time(element->DATE),
+      date,
       element->LIEU,
       element->IDENTIFIANT == NULL ? "" : "</br><a href=\"",
       element->IDENTIFIANT == NULL ? "" : element->IDENTIFIANT,
       element->IDENTIFIANT == NULL ? "" : "\" target=\"_blank\">",
       element->IDENTIFIANT == NULL ? "" : element->IDENTIFIANT);
+      free(date);
 }
 
 void gen_css(char * HTML)

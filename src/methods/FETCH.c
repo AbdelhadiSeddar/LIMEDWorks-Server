@@ -322,7 +322,7 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
       $$CheckStringExistance("DateB")
         DateB = parse_time(cJSON_GetStringValue(arg));
         if(DateB < DateA){
-          return handler_gen_ERR_INVALID_ARG(root, status, "DateB", "DateB mustbe < DateA");
+          return handler_gen_ERR_INVALID_ARG(root, status, "DateB", "DateB must be < DateA");
         }    
       $$End
     }
@@ -553,7 +553,9 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
         titre1, 
         titre2, 
         Date1, 
-        Date2, 
+        Date2,
+        Date1 +1,
+        Date2 +1,
         lieu, 
         type
       ); 
@@ -568,7 +570,8 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
         volume, 
         numPage, 
         interval1, 
-        Date1, 
+        Date1,
+        Date2,
         type
       );
     else if(!strcmp(typep, "ouvrage"))
@@ -581,7 +584,8 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
         edition, 
         lieu, 
         volume, 
-        Date1, 
+        Date1,
+        Date2,
         npages
       );
     CheckDBReturn(re)
@@ -618,6 +622,8 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
         titre2, 
         Date1, 
         Date2, 
+        Date1+1, 
+        Date2+1, 
         lieu, 
         type
       );
@@ -637,6 +643,7 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
         numPage, 
         interval1, 
         Date1, 
+        Date2,
         type
       );
     CheckDBReturn(re)
@@ -653,7 +660,8 @@ cJSON *FETCH_publie(int *status, REQUEST *Rqst)
         edition, 
         lieu, 
         volume, 
-        Date1, 
+        Date1,
+        Date2,
         npages
       );
     CheckDBReturn(re)
@@ -969,7 +977,7 @@ cJSON *FETCH_generate_canvas(int *status, REQUEST *Rqst)
   time_t t = time(NULL);
 
   gen_html_out(year, __PDF_TITLE, &t);
-  char **r = gen_pdf_out(__PDF_TITLE, &t);
+  char **r = gen_pdf_out(year, __PDF_TITLE, &t);
 
   cJSON_AddItemToObject(root, "Result", cJSON_CreateString(r[0]));
   if(!strcmp(r[0], "Generation Succeded"))
@@ -1008,14 +1016,43 @@ cJSON *FETCH_list_pdf(int *status, REQUEST *Rqst)
       struct stat st;
       FILE *f = fopen(file.path, "r+");
       stat(file.path, &st);
+      fclose(f);
       cJSON *obj = cJSON_CreateObject();
 
       cJSON_AddItemToObject(obj, "Name", cJSON_CreateString(file.name));
       cJSON_AddItemToObject(obj, "Size", cJSON_CreateNumber(st.st_size));
-      cJSON_AddItemToObject(obj, "Date_s", cJSON_CreateNumber(st.st_ctim.tv_sec));
+      char tmp[strlen(file.name)], tmpb[strlen(file.name)];
+      char *tmp1, *tmp2 = NULL;
+      tmp1 = strchr(file.name, '_');
+      if(tmp1 != NULL && *tmp1 == '_')
+      {
+        tmp1 ++; 
+        tmp2 = strchrnul(tmp1, '_');
+        int len = tmp2 -tmp1;
+        strncpy(tmp, tmp1, len);
+        tmp[len] = '\0';
+      }
+      cJSON_AddItemToObject(obj, "Year", cJSON_CreateString(tmp));
       
+      if(tmp2 != NULL && *tmp2 == '_')
+      {
+        tmp1 = tmp2 +1; 
+        tmp2 = strchrnul(tmp1, '.');
+        int len = tmp2 -tmp1;
+        strncpy(tmpb, tmp1, len);
+        tmpb[len] = '\0';
+      }
+      cJSON_AddItemToObject(
+        obj, 
+        "Gen Time", 
+        cJSON_CreateString(
+          tmp2 == NULL ?
+            convert_time_extra(st.st_ctim.tv_sec)
+          :
+            tmpb
+        )
+      );
       cJSON_AddItemToArray(arr, obj);
-      fclose(f);
     }
     tinydir_next(&dir);
   }
@@ -1042,5 +1079,23 @@ cJSON *FETCH_list_pdf(int *status, REQUEST *Rqst)
 
   tinydir_close(&dir);
 
+  return root;
+}
+
+cJSON *FETCH_list_years(int *status, REQUEST *Rqst)
+{
+  cJSON *root = handler_generateValidationJSON();
+  cJSON *arg;
+  char *expected;
+  int nl;
+  int64_t *l;
+
+  int re = db_pg_get_years(&nl, &l);
+  cJSON* arr = cJSON_CreateArray();
+  for(int i = 0; i < nl ; i++) {
+    cJSON_AddItemToArray(arr, cJSON_CreateNumber(l[i]));
+  }
+
+  cJSON_AddItemToObject(root, "Years", arr);
   return root;
 }

@@ -4,6 +4,6 @@
 #include "../server.h" 
 #include <time.h>
 
-extern char ** gen_pdf_out(const char *FILENAME, time_t *Time);
+extern char ** gen_pdf_out(int Year, const char *FILENAME, time_t *Time);
 
 #endif

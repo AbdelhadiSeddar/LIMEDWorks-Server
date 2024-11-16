@@ -88,7 +88,7 @@ void handle_request(int socket, REQUEST *Rqst)
   }
   if(act->F == NULL)
   {
-    printf("Function for %s is not defined.\n", act->NAME);
+    fprintf(stderr, "Function for %s is not defined.\n", act->NAME);
     return ;
   }
   int status = 200;
@@ -128,7 +128,7 @@ void handle_request(int socket, REQUEST *Rqst)
   cJSON *result = (act->F)(&status, Rqst);
   if(result == NULL)
   {
-    printf("Function for %s sent a NULL return\n", act->NAME);
+    fprintf(stderr, "Function for %s sent a NULL return\n", act->NAME);
     return;
   }
 
@@ -139,8 +139,6 @@ void handle_request(int socket, REQUEST *Rqst)
 void handler_get_tmpfile(int socket, int status, REQUEST *Rqst)
 {
   char *url = Rqst->URL, *p1;
-  if(!__DEBUG_MODE)
-  {
     p1 = strchrnul(url, '/');
     if(*p1 == '\0')
     {
@@ -148,6 +146,8 @@ void handler_get_tmpfile(int socket, int status, REQUEST *Rqst)
       return;
     }
     url = p1 + 1;
+  if(!__DEBUG_MODE)
+  {
     char *str = calloc(40, sizeof(char));
     strncpy(str, url, 36);
     if(auth_check_admin(str) != 1)
@@ -699,6 +699,8 @@ void handler_initialize()
     A->auth = 0 ;
     A->NEXT = POINTER_A;
 
+
+
     POINTER_A = A;
     /*
      * Only Since it's the first pointer.
@@ -779,6 +781,13 @@ void handler_initialize()
     A = calloc(1, sizeof(ACTION));
     A->NAME = "list_pdf";
     A->F = FETCH_list_pdf;
+    A->auth = 2;
+    A ->NEXT = POINTER_A;
+    POINTER_A = A;
+
+    A = calloc(1, sizeof(ACTION));
+    A->NAME = "list_years";
+    A->F = FETCH_list_years;
     A->auth = 2;
     A ->NEXT = POINTER_A;
     POINTER_A = A;

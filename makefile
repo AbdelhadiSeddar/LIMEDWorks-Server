@@ -4,7 +4,7 @@ LOW_ACRONYM:= lwas
 CC := c11
 COMPILER := clang --std=$(CC)
 
-C_FLAGS := -gdwarf-4 -l:libsnf.so.0.0.2-alpha -lm -luuid -lpthread -lpq -O3
+C_FLAGS := -gdwarf-4 -lsnf -luuid -lpq -O3 -lm
 C_INCLUDE_DIR :=  -I$(shell pg_config --includedir)
 CURRENT_PATH = $(shell pwd)/
 
@@ -75,7 +75,7 @@ gen_canvas_pdf:
 	wkhtmltopdf --enable-local-file-access file://$(GEN_PATH)gen_canva_html_example.html $(OUT_PATH)gen_canva_html_example.pdf
 
 install:
-	echo "Note: Execute this in SUDO or ROOT, also make sure You have SNF(>= 0.0.1-alpha) and libpq Installed";	
+	echo "Note: Execute this in SUDO or ROOT, also make sure You have SNF(>= 0.0.2-alpha) and libpq Installed";	
 	echo "Building LIMEDWorks API Server"
 	make build
 	echo "Preparing binary"

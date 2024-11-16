@@ -1,6 +1,6 @@
 #include "gen_canva_pdf.h"
 
-char ** gen_pdf_out(const char *FILENAME, time_t *Time)
+char ** gen_pdf_out(int Year, const char *FILENAME, time_t *Time)
 {
   char **re = calloc(2, sizeof(char*));
   if (FILENAME == NULL)
@@ -18,9 +18,10 @@ char ** gen_pdf_out(const char *FILENAME, time_t *Time)
   snprintf(
       full_name,
       1024,
-      "%s%s_%s",
+      "%s%s_%d_%s",
       TMP_PATH,
       FILENAME,
+      Year,
       t
     );
   free(t);

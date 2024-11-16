@@ -254,6 +254,14 @@ extern int db_pg_get_publie(
   int64_t     DateDebut,
   int64_t     DateFin
 );
+extern int db_pg_get_publishers(
+  int *     nReturns,
+  int **    Returns,
+  int64_t * IDProductions,
+  int       nProductions,
+  int64_t   DateDebut,
+  int64_t   DateFin
+);
 extern int db_pg_get_production(
   int*          nReturns,
   PRODUCTION*** Returns,
@@ -284,8 +292,10 @@ extern int db_pg_get_communication(
   int               nProductions,
   const char*       TitreCommunication,
   const char*       TitreManifestation,
-  int64_t           DateDebut,
-  int64_t           DateFin,
+  int64_t           DateDebutA,
+  int64_t           DateDebutB,
+  int64_t           DateFinA,
+  int64_t           DateFinB,
   const char*       LieuCommunication,
   const char*       TypeCommunication
 );
@@ -298,7 +308,8 @@ extern int db_pg_get_ouvrage(
   const char* EditionOuvrage,
   const char* LieuPublication,
   const char* Volume,
-  int64_t     DatePublication,
+  int64_t     DatePublicationA,
+  int64_t     DatePublicationB,
   int         NbrPages
 );
 extern int db_pg_get_publication(
@@ -311,8 +322,13 @@ extern int db_pg_get_publication(
   const char*     VolumePublication,
   const char*     NumeroPage,
   const char*     IntervalPagesPub,
-  int64_t         Date,
+  int64_t         DateA,
+  int64_t         DateB,
   const char*     Type 
+);
+extern int db_pg_get_years(
+  int*        nReturns,  
+  int64_t**   Returns
 );
 #pragma endregion
 #pragma region [Updating Values]
@@ -582,6 +598,32 @@ END;"
 "SELECT * FROM public.\"%s\" \
  where %s \
  ORDER BY \"%s\" ASC;"
+
+#define __DB_PG_QUERY_GET_UNIQUE_PUBLISHERS \
+"SELECT DISTINCT \"idPers\" FROM public.\"Publie\" \
+ WHERE %s ;"
+
+#define __DB_PG_QUERY_GET_YEARS \
+"SELECT DISTINCT date_part('year', to_timestamp(date)) AS year \r\n \
+ from ( \r\n \
+ 	SELECT \"datePublicationChap\" AS date \r\n \
+ 	FROM \r\n \
+ 		public.\"Chapitre\" \r\n \
+ 	UNION \r\n \
+ 	SELECT \"dateComDeb\" as date \r\n \
+ 	FROM \r\n \
+ 		public.\"Communication\" \r\n \
+ 	UNION \r\n \
+ 	SELECT \"datePublicationOuv\" as date \r\n \
+ 	FROM \r\n \
+ 		public.\"Ouvrage\" \r\n \
+ 	UNION \r\n \
+ 	SELECT \"datePub\" as date \r\n \
+ 	FROM \r\n \
+ 		public.\"Publication\" \r\n \
+ ) \r\n \
+ ORDER BY year DESC;"
+
 #pragma endregion
 
 #pragma region [Updating Values Query]

@@ -7,12 +7,13 @@
 
 int main()
 {
+  vars_load();
   db_pg_initialize();
   time_t t = time(NULL);
 
-  char *re = gen_html_out(2024, "Production_Scientifique", &t);
+  char *re = gen_html_out(2004, __PDF_TITLE, &t);
   printf("HTML Result : %s\n", re);
-  re = gen_pdf_out("Production_Scientifique", &t);
-  printf("PDF Result : %s\n", re);
+  char **r = gen_pdf_out(2004, __PDF_TITLE, &t);
+  printf("PDF Result : %s | %s\n", r[0], r[1]);
 
 }

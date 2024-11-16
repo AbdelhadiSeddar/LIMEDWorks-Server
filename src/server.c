@@ -14,7 +14,7 @@ void server_setup()
 {
   vars_load();
   handler_initialize();
-  printf("Connection a Postgres .. \n");
+  fprintf(stderr, "Connection a Postgres .. \n");
   if(db_pg_initialize() < 0)
     exit(EXIT_FAILURE);
   auth_initialize();
@@ -28,14 +28,14 @@ void server_setup()
     fprintf(stderr, "Le Port %d est deja pris\n", _PORT);
     exit(EXIT_FAILURE);
   }
-  printf("le Port %d est pris\n", _PORT);
+  fprintf(stderr, "le Port %d est pris\n", _PORT);
   if (listen(SOCKET, _MAX_QUEUE))
   {
     fprintf(stderr, "Erreur Lors l'attente des Clients\n");
     exit(EXIT_FAILURE);
   }
-  printf("Attente des clients\n");
-  printf("Demarrage de Server Worker.\n");
+  fprintf(stderr, "Attente des clients\n");
+  fprintf(stderr, "Demarrage de Server Worker.\n");
   if (snf_thpool_inis(&ThreadPool, __MAX_THREADS, server_worker, NULL) < 0)
   {
     perror("Demarrage de Thread principale a echoue, ( Verifiez si MAX_Threads est >= 3 )");
@@ -48,7 +48,7 @@ void server_setup()
 
 void *server_worker(void *arg)
 {
-    printf("Server Worker a dermaree.\n");
+    fprintf(stderr, "Server Worker a dermaree.\n");
     while (1)
     {
         int *sockclt = calloc(1, sizeof(int));
