@@ -58,6 +58,8 @@
     PGresult *res;
     char *tbl[1];
     int lens[1];
+    int type[1];
+    type[0] = __DB_PG_FORMAT_STRING;
     // status = 0; nothing happened yet.
     // status = 1; A Table is missing and is added to tables_missing .
     // but if the currect table that is in check also is missing, 
@@ -71,17 +73,16 @@
     
     for(int i  = 0 ; i < pg_ntables ; i++)
     {
-      tbl[0] = calloc((lens[0]=strlen(pg_tables[i])) +1, sizeof(char));
-      strcpy(tbl[0], pg_tables[i]);
+      tbl[0] = pg_tables[i];
+      lens[0]=strlen(pg_tables[i]);
       res = PQexecParams(con,
                          __DB_PG_QUERY_CHECK_TABLE,
                          1,
                          NULL,
-                         (const char* const*)tbl ,
+                         __DB_PG_CAST_ARGS_TABLE tbl ,
                          lens,
-                         NULL,
+                         type,
                          0);
-      free(tbl[0]);
       if(PQresultStatus(res) != PGRES_TUPLES_OK)
       {
         PQclear(res);
@@ -115,7 +116,6 @@
         PQclear(res);
         goto end_db_pg_initalize_err;
       }
-      PQclear(res);
       fprintf(stderr, " base de Donnees definis\n");
       __DB_PG_FREE_RESULT
     }
