@@ -9,6 +9,8 @@
 #include <string.h>
 #include <arpa/inet.h>
 #include <SNF/thpool.h>
+#include <SNF/network.h>
+#include <SNF/vars.h>
 #include "lib/cJSON.h"
 
 #include "db/postgres.h"

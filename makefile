@@ -4,7 +4,7 @@ LOW_ACRONYM:= lwas
 CC := c11
 COMPILER := clang --std=$(CC)
 
-C_FLAGS := -gdwarf-4 -lsnf -luuid -lpq -O3 -lm
+C_FLAGS := -gdwarf-4 -l:libsnf.so.0.0-alpha -luuid -lpq -O3 -lm
 C_INCLUDE_DIR :=  -I$(shell pg_config --includedir)
 CURRENT_PATH = $(shell pwd)/
 
@@ -44,7 +44,13 @@ run: build
 san: buildsan
 	ASAN_OPTIONS="log_path=bin/asan.log" $(OUT_PATH)$(ACRONYM) --debug
 	chmod -R 755 bin/ 
-
+val: build
+	valgrind --leak-check=full \
+         --show-leak-kinds=all \
+         --track-origins=yes \
+         --verbose \
+         --log-file=valgrind-out.txt \
+         $(OUT_PATH)$(ACRONYM) -d
 gdb: build
 	gdb $(OUT_PATH)$(ACRONYM)
 
@@ -75,7 +81,7 @@ gen_canvas_pdf:
 	wkhtmltopdf --enable-local-file-access file://$(GEN_PATH)gen_canva_html_example.html $(OUT_PATH)gen_canva_html_example.pdf
 
 install:
-	echo "Note: Execute this in SUDO or ROOT, also make sure You have SNF(>= 0.0.2-alpha) and libpq Installed";	
+	echo "Note: Execute this in SUDO or ROOT, also make sure You have SNF(= 0.0.3-alpha) and libpq-dev Installed";	
 	echo "Building LIMEDWorks API Server"
 	make build
 	echo "Preparing binary"

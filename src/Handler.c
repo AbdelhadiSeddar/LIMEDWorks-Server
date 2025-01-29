@@ -8,6 +8,7 @@
 #include "methods/UPDATE.h"
 #include "lib/cJSON.h"
 #include "vars.h"
+#include <SNF/epoll.h>
 #include <SNF/hashtable.h>
 #include <stdio.h>
 #include <string.h>
@@ -17,13 +18,13 @@
 
 METHOD *HEADER_METHOD = NULL;
 
-void *handle_clients(void *arg)
+void *handle_client(void *arg)
 {
     int sock = *(int *)arg;
     char Buffer[__MAX_HEADER_SIZE], temp_buff[2];
 
     int i, next_stop = 0;
-    for(i = 0; i < __MAX_HEADER_SIZE && next_stop != 2; i++)
+    for(i = 0; i < __MAX_HEADER_SIZE -1 && next_stop != 2; i++)
     {
       recv(sock, temp_buff, 1, 0);
       Buffer[i] = temp_buff[0];
@@ -36,6 +37,11 @@ void *handle_clients(void *arg)
     }
     Buffer[i] = '\0'; 
     REQUEST *Rqst = handler_parseHTTPHeader(Buffer);
+    if(Rqst == NULL)
+    {
+      handler_sendInvalid(sock, 500, ERR_INVALID_METHOD);
+      return NULL;
+    }
     cJSON *str = cJSON_GetObjectItem(Rqst->HEADERS, "Content-Length");
     if(str != NULL && (i = atoi(cJSON_GetStringValue(str))) != 0)
     {
@@ -47,6 +53,7 @@ void *handle_clients(void *arg)
     handle_request(sock, Rqst);
     free_request(Rqst);
 
+    snf_epoll_add(sock);
     return NULL;
 }
 
@@ -56,7 +63,7 @@ void handle_request(int socket, REQUEST *Rqst)
   {
     handler_sendInvalid(socket, 500, ERR_AUTHTOKEN_UNINITIALIZED);
     return;
-  } 
+  }
   METHOD *meth = handler_getMethod(Rqst->METHOD);
   if(meth == NULL)
   {
@@ -193,7 +200,7 @@ void handler_get_tmpfile(int socket, int status, REQUEST *Rqst)
              __FRONT_URL,
              url, len);
   free(str);
-  if(send(socket, re, strlen(re), 0)< 0)
+  if(send(socket, re, strlen(re), MSG_NOSIGNAL)< 0)
   {
     fclose(f);
     return;
@@ -205,7 +212,7 @@ void handler_get_tmpfile(int socket, int status, REQUEST *Rqst)
   {
     fread((unsigned char *)cnf, sizeof(char), 1, f);
 
-    if(send(socket, cnf, 1, 0)< 0)
+    if(send(socket, cnf, 1, MSG_NOSIGNAL)< 0)
     {
     fclose(f);
       return;
@@ -230,8 +237,8 @@ void handler_sendResponse(int socket, int status, cJSON *Response)
     socket,
     req,
     strlen(req),
-    0);
-    free(req);
+    MSG_NOSIGNAL);
+  free(req);
 }
 
 cJSON *handler_generateInvalidationJSON(const char *Invalidity_Reason)
@@ -409,6 +416,7 @@ REQUEST *handler_parseHTTPHeader(const char *Request)
 {
   if (Request == NULL)
     return NULL;
+  printf("\n\n%s\n\n", Request);
   REQUEST *re = calloc(1, sizeof(REQUEST));
   re->HEADERS = cJSON_CreateObject();
   char *ptra;
@@ -416,14 +424,14 @@ REQUEST *handler_parseHTTPHeader(const char *Request)
   char *ptrc;
   int len;
 
-  ptra = strchrnul(Request, ' ');
+  ptra = strchr(Request, ' ');
   if (ptra == NULL)
     return NULL;
   len = (int)(ptra - Request);
   re->METHOD = calloc(len + 1, sizeof(char));
   strncpy(re->METHOD, Request, len);
   ptrb = ptra + 2;
-  ptra = strchrnul(ptrb, ' ');
+  ptra = strchr(ptrb, ' ');
   if (ptra == NULL)
     return NULL;
   len = (int)(ptra - ptrb);
@@ -613,7 +621,7 @@ char *handler_generateResponse(int status, const char *MIME, const char *Respons
 {
     char *re = calloc(__MAX_HEADER_SIZE + strlen(Response) +1 , sizeof(char));
 
-    snprintf(re, __MAX_HEADER_SIZE + strlen(Response) +1 ,
+    snprintf(re, __MAX_HEADER_SIZE + strlen(Response),
              "HTTP/1.1 %d %s\r\n"
              "Access-Control-Allow-Origin: https://%s \r\n"
              "Accept-Ranges: none\r\n"

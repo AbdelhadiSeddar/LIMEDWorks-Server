@@ -4,9 +4,9 @@
 int main(int argc, char **args)
 {
   // Check for SNF Version
-  if(strcmp("0.0.2-alpha", _SNF_VER) > 0)
+  if(strcmp("0.0.3-alpha", _SNF_VER) > 0)
   {
-    fprintf(stderr, "SNF Version too low! Expected >= 0.0.2-alpha but found %s\n", _SNF_VER);
+    fprintf(stderr, "SNF Version too low! Expected >= 0.0.3-alpha but found %s\n", _SNF_VER);
     exit(EXIT_FAILURE);
   }
   fprintf(stderr, "SNF Version %s loaded\n", _SNF_VER);

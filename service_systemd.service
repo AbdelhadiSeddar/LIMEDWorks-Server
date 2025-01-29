@@ -8,6 +8,8 @@ Type=exec
 User=root
 ExecStart=/usr/bin/LWAS
 ExitType=main
+Restart=on-failure
+RestartSec=5
 
 [Install]
 WantedBy=multi-user.target

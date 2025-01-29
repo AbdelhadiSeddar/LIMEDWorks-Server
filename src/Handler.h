@@ -47,7 +47,7 @@ struct REQUEST_t
 
 extern void handler_initialize();
 
-extern void *handle_clients(void *arg);
+extern void *handle_client(void *arg);
 extern void handle_request(int socket, REQUEST *Rqst);
 extern char *getStatusText(int);
 
